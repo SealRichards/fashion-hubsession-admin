@@ -3,10 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   activityRequests,
+  blogRequests,
   categoryRequests,
   deliveryFeeRequests,
   discountRequests,
   faqRequests,
+  giftCardRequests,
   inquiryRequests,
   newsletterRequests,
   notificationRequests,
@@ -16,11 +18,13 @@ import {
 import { toast } from "sonner";
 import type {
   BroadcastNotificationPayload,
+  BlogPayload,
   CategoryPayload,
   DeliveryFeePayload,
   DiscountPayload,
   FaqPayload,
   NewsletterTemplatePayload,
+  UpdateGiftCardPayload,
   UpdateInquiryPayload,
 } from "@/types";
 
@@ -285,4 +289,75 @@ export const usePaymentConfig = () =>
     queryKey: ["admin-payment-config"],
     queryFn: async () => (await paymentRequests.getConfig()).data,
   });
+
+// Gift Cards
+export const useGiftCards = () =>
+  useQuery({
+    queryKey: ["admin-gift-cards"],
+    queryFn: async () => (await giftCardRequests.getAllGiftCards()).data,
+  });
+
+export const useUpdateGiftCard = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: UpdateGiftCardPayload) =>
+      giftCardRequests.updateGiftCard(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-gift-cards"] });
+      toast.success("Gift card updated");
+    },
+  });
+};
+
+export const useDeleteGiftCard = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => giftCardRequests.deleteGiftCard(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-gift-cards"] });
+      toast.success("Gift card deleted");
+    },
+  });
+};
+
+// Blogs
+export const useAdminBlogs = () =>
+  useQuery({
+    queryKey: ["admin-blogs"],
+    queryFn: async () => (await blogRequests.getAllAdmin()).data,
+  });
+
+export const useCreateBlog = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: BlogPayload) => blogRequests.create(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-blogs"] });
+      toast.success("Blog post published");
+    },
+  });
+};
+
+export const useUpdateBlog = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { id: string; payload: BlogPayload }) =>
+      blogRequests.update(args),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-blogs"] });
+      toast.success("Blog post updated");
+    },
+  });
+};
+
+export const useDeleteBlog = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => blogRequests.remove(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-blogs"] });
+      toast.success("Blog post deleted");
+    },
+  });
+};
 

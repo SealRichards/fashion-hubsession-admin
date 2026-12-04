@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Edit, Eye, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   ConfirmDialog,
   EmptyState,
@@ -76,29 +76,33 @@ export default function ProductsClient() {
         onSearchChange={setSearch}
         placeholder="Search products, SKU, or material..."
       >
-        <NativeSelect
-          value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
-          className="w-44"
-        >
-          <option value="all">All Categories</option>
-          <option value="bags">Handcrafted Bags</option>
-          <option value="shoes">Shoes</option>
-          <option value="belts">Belts</option>
-          <option value="wallets">Wallets</option>
-          <option value="purses">Purses</option>
-          <option value="accessories">Accessories</option>
-        </NativeSelect>
+        <div className="w-44">
+          <CustomSelect
+            value={typeFilter}
+            onValueChange={setTypeFilter}
+            options={[
+              { value: "all", label: "All Categories" },
+              { value: "bags", label: "Handcrafted Bags" },
+              { value: "shoes", label: "Shoes" },
+              { value: "belts", label: "Belts" },
+              { value: "wallets", label: "Wallets" },
+              { value: "purses", label: "Purses" },
+              { value: "accessories", label: "Accessories" },
+            ]}
+          />
+        </div>
 
-        <NativeSelect
-          value={stockFilter}
-          onChange={(e) => setStockFilter(e.target.value)}
-          className="w-40"
-        >
-          <option value="all">All Stock Levels</option>
-          <option value="high">Healthy Stock</option>
-          <option value="low">Low / Out of Stock</option>
-        </NativeSelect>
+        <div className="w-40">
+          <CustomSelect
+            value={stockFilter}
+            onValueChange={setStockFilter}
+            options={[
+              { value: "all", label: "All Stock Levels" },
+              { value: "high", label: "Healthy Stock" },
+              { value: "low", label: "Low / Out of Stock" },
+            ]}
+          />
+        </div>
       </SearchFilterBar>
 
       {filtered.length === 0 ? (

@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { useCreateDiscount, useDeleteDiscount, useDiscounts } from "@/hooks";
 import { discountSchema, type DiscountFormValues } from "@/validations/store";
 import { formatDate } from "@/utils/formatters";
@@ -18,7 +19,7 @@ export default function DiscountsPage() {
   const createDiscount = useCreateDiscount();
   const deleteDiscount = useDeleteDiscount();
 
-  const { register, handleSubmit, reset } = useForm<DiscountFormValues>({
+  const { register, handleSubmit, setValue, watch, reset } = useForm<DiscountFormValues>({
     resolver: zodResolver(discountSchema),
     defaultValues: { discountPercentage: 10, isActive: true },
   });
@@ -61,7 +62,12 @@ export default function DiscountsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="expiryDate">Expiry Date</Label>
-                <Input id="expiryDate" type="date" {...register("expiryDate")} />
+                <CustomDatePicker
+                  id="expiryDate"
+                  value={watch("expiryDate") || ""}
+                  onValueChange={(val) => setValue("expiryDate", val)}
+                  placeholder="Select expiry date"
+                />
               </div>
               <Button type="submit" className="w-full" disabled={createDiscount.isPending}>
                 {createDiscount.isPending ? "Creating..." : "Create Discount"}

@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader, PageHeader, StatusBadge } from "@/components/shared";
 import {
@@ -32,7 +32,7 @@ export default function NewsletterPage() {
   const sendTemplate = useSendNewsletterTemplate();
   const deleteSub = useDeleteNewsletterSubscriber();
 
-  const { register, handleSubmit, reset } = useForm<NewsletterTemplateFormValues>({
+  const { register, handleSubmit, setValue, watch, reset } = useForm<NewsletterTemplateFormValues>({
     resolver: zodResolver(newsletterTemplateSchema),
     defaultValues: { category: "collection" },
   });
@@ -80,13 +80,23 @@ export default function NewsletterPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="category">Category</Label>
-                    <NativeSelect id="category" {...register("category")}>
-                      <option value="new_arrivals">New Arrivals</option>
-                      <option value="collection">Collection</option>
-                      <option value="sale">Sale</option>
-                      <option value="lookbook">Lookbook</option>
-                      <option value="general">General</option>
-                    </NativeSelect>
+                    <CustomSelect
+                      id="category"
+                      value={watch("category") || "collection"}
+                      onValueChange={(val) =>
+                        setValue(
+                          "category",
+                          val as NewsletterTemplateFormValues["category"],
+                        )
+                      }
+                      options={[
+                        { value: "new_arrivals", label: "New Arrivals" },
+                        { value: "collection", label: "Collection" },
+                        { value: "sale", label: "Sale" },
+                        { value: "lookbook", label: "Lookbook" },
+                        { value: "general", label: "General" },
+                      ]}
+                    />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="htmlContent">HTML Content</Label>

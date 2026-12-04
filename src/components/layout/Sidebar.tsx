@@ -8,7 +8,9 @@ import {
   Bell,
   ChevronDown,
   CreditCard,
+  FileText,
   FolderTree,
+  Gift,
   HelpCircle,
   LayoutDashboard,
   LogOut,
@@ -44,35 +46,37 @@ type NavGroup = {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    title: "Ecommerce",
+    title: "Atelier & Catalog",
     items: [
-      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { label: "Products", href: "/products", icon: Package },
-      { label: "Add Product", href: "/products/add", icon: PlusCircle },
-      { label: "Orders", href: "/orders", icon: ShoppingCart },
-      { label: "Customers", href: "/customers", icon: Users },
-      { label: "Shipments", href: "/shipments", icon: Truck },
-      { label: "Add Shipping", href: "/shipping/add", icon: PlusCircle },
+      { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Collections", href: "/products", icon: Package },
+      { label: "New Piece", href: "/products/add", icon: PlusCircle },
+      { label: "Client Orders", href: "/orders", icon: ShoppingCart },
+      { label: "Clients", href: "/customers", icon: Users },
+      { label: "Dispatch", href: "/shipments", icon: Truck },
+      { label: "Delivery Zones", href: "/shipping/add", icon: PlusCircle },
     ],
   },
   {
-    title: "Payments & Store",
+    title: "Treasury & Storefront",
     items: [
       { label: "Transactions", href: "/transactions", icon: CreditCard },
+      { label: "Gift Cards", href: "/gift-cards", icon: Gift },
       { label: "Categories", href: "/categories", icon: FolderTree },
-      { label: "Discounts", href: "/discounts", icon: Percent },
-      { label: "Reviews", href: "/reviews", icon: Star },
+      { label: "Promotions", href: "/discounts", icon: Percent },
+      { label: "Client Reviews", href: "/reviews", icon: Star },
     ],
   },
   {
-    title: "Engagement",
+    title: "Editorial & Concierge",
     items: [
-      { label: "Inquiries", href: "/inquiries", icon: MessageSquare },
+      { label: "Concierge Inbox", href: "/inquiries", icon: MessageSquare },
+      { label: "Journal / Blogs", href: "/blogs", icon: FileText },
       { label: "FAQs", href: "/faqs", icon: HelpCircle },
-      { label: "Newsletter", href: "/newsletter", icon: Mail },
-      { label: "Notifications", href: "/notifications", icon: Bell },
-      { label: "Activity Logs", href: "/activity-logs", icon: Activity },
-      { label: "Settings", href: "/settings", icon: Settings },
+      { label: "VIP Newsletter", href: "/newsletter", icon: Mail },
+      { label: "Studio Alerts", href: "/notifications", icon: Bell },
+      { label: "Audit Trail", href: "/activity-logs", icon: Activity },
+      { label: "Studio Settings", href: "/settings", icon: Settings },
     ],
   },
 ];
@@ -83,9 +87,9 @@ export function Sidebar({ user }: { user: AdminUser }) {
     useSidebar();
   const logout = useLogoutAdmin();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    Ecommerce: true,
-    "Payments & Store": true,
-    Engagement: true,
+    "Atelier & Catalog": true,
+    "Treasury & Storefront": true,
+    "Editorial & Concierge": true,
   });
 
   const toggleGroup = (title: string) => {
@@ -94,29 +98,34 @@ export function Sidebar({ user }: { user: AdminUser }) {
 
   const sidebarContent = (
     <div className="flex h-full flex-col border-r bg-card text-card-foreground">
-      <div className="flex h-14 items-center justify-between border-b px-4">
-        <Link href="/dashboard" className="overflow-hidden">
+      <div
+        className={cn(
+          "flex h-16 items-center border-b px-3",
+          isCollapsed && !isMobile ? "justify-center" : "justify-between",
+        )}
+      >
+        <Link href="/dashboard" className="min-w-0 overflow-hidden">
           <FHLogo collapsed={isCollapsed && !isMobile} />
         </Link>
         {isMobile ? (
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted"
+            className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"
             aria-label="Close sidebar"
           >
             <X className="h-4 w-4" />
           </button>
-        ) : (
+        ) : !isCollapsed ? (
           <button
             type="button"
             onClick={toggleCollapse}
-            className="rounded-md p-1.5 text-muted-foreground hover:bg-muted"
-            aria-label="Toggle sidebar"
+            className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted"
+            aria-label="Collapse sidebar"
           >
             <PanelLeft className="h-4 w-4" />
           </button>
-        )}
+        ) : null}
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-4">

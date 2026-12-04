@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Loader, PageHeader, StatusBadge } from "@/components/shared";
 import { useCreateFaq, useDeleteFaq, useFaqs } from "@/hooks";
 import { faqSchema, type FaqFormValues } from "@/validations/store";
@@ -19,7 +19,7 @@ export default function FaqsPage() {
   const createFaq = useCreateFaq();
   const deleteFaq = useDeleteFaq();
 
-  const { register, handleSubmit, reset } = useForm<FaqFormValues>({
+  const { register, handleSubmit, setValue, watch, reset } = useForm<FaqFormValues>({
     resolver: zodResolver(faqSchema),
     defaultValues: { category: "Orders & Payment", order: 1, isActive: true },
   });
@@ -52,14 +52,19 @@ export default function FaqsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="category">Category</Label>
-                <NativeSelect id="category" {...register("category")}>
-                  <option value="Orders & Payment">Orders &amp; Payment</option>
-                  <option value="Shipping & Delivery">Shipping &amp; Delivery</option>
-                  <option value="Product Care">Product Care</option>
-                  <option value="Returns & Exchanges">Returns &amp; Exchanges</option>
-                  <option value="Custom Orders">Custom Orders</option>
-                  <option value="General">General</option>
-                </NativeSelect>
+                <CustomSelect
+                  id="category"
+                  value={watch("category") || "Orders & Payment"}
+                  onValueChange={(val) => setValue("category", val as FaqFormValues["category"])}
+                  options={[
+                    { value: "Orders & Payment", label: "Orders & Payment" },
+                    { value: "Shipping & Delivery", label: "Shipping & Delivery" },
+                    { value: "Product Care", label: "Product Care" },
+                    { value: "Returns & Exchanges", label: "Returns & Exchanges" },
+                    { value: "Custom Orders", label: "Custom Orders" },
+                    { value: "General", label: "General" },
+                  ]}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="answer">Answer</Label>

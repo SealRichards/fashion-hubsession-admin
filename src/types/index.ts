@@ -12,4 +12,6 @@ export * from "./faq";
 export * from "./newsletter";
 export * from "./notification";
 export * from "./activity";
+export * from "./giftCard";
+export * from "./blog";
 

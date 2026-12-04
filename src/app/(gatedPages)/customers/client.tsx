@@ -60,9 +60,10 @@ export default function CustomersClient() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Customer</th>
                   <th className="px-4 py-3 font-medium">Phone</th>
-                  <th className="px-4 py-3 font-medium">Orders</th>
-                  <th className="px-4 py-3 font-medium">Wishlist</th>
+                  <th className="px-4 py-3 font-medium text-center">Orders</th>
+                  <th className="px-4 py-3 font-medium text-center">Wishlist</th>
                   <th className="px-4 py-3 font-medium">Role</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Joined</th>
                   <th className="px-4 py-3 font-medium text-right">Actions</th>
                 </tr>
@@ -70,7 +71,7 @@ export default function CustomersClient() {
               <tbody className="divide-y">
                 {filtered.map((customer) => (
                   <tr key={customer._id} className="hover:bg-muted/20">
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 align-middle">
                       <Link
                         href={`/customers/${customer._id}`}
                         className="font-medium hover:underline"
@@ -79,22 +80,35 @@ export default function CustomersClient() {
                       </Link>
                       <p className="text-xs text-muted-foreground">{customer.email}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    <td className="px-4 py-3 align-middle text-xs text-muted-foreground">
                       {customer.phoneNumber || "—"}
                     </td>
-                    <td className="px-4 py-3 font-medium">{customer.orderCount}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
+                    <td className="px-4 py-3 align-middle text-center font-medium">
+                      {customer.orderCount}
+                    </td>
+                    <td className="px-4 py-3 align-middle text-center text-muted-foreground">
                       {customer.wishlistCount}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 align-middle">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                          customer.role === "admin"
+                            ? "bg-brand-black text-brand-gold"
+                            : "bg-muted text-foreground"
+                        }`}
+                      >
+                        {customer.role}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 align-middle">
                       <StatusBadge
-                        status={customer.role === "admin" ? "Payment Confirmed" : "active"}
+                        status={customer.isVerified ? "active" : "Pending"}
                       />
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    <td className="px-4 py-3 align-middle text-xs text-muted-foreground">
                       {formatDate(customer.createdAt)}
                     </td>
-                    <td className="px-4 py-3 text-right space-x-2">
+                    <td className="px-4 py-3 align-middle text-right space-x-2">
                       <Button
                         type="button"
                         size="sm"

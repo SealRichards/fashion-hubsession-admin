@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/shared";
 import { useCategories, useCreateProduct, useUpdateProduct } from "@/hooks";
@@ -183,25 +183,40 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="productType">Product Type</Label>
-                  <NativeSelect id="productType" {...register("productType")}>
-                    <option value="bags">Handcrafted Bags</option>
-                    <option value="shoes">Shoes</option>
-                    <option value="belts">Belts</option>
-                    <option value="wallets">Wallets</option>
-                    <option value="purses">Purses</option>
-                    <option value="accessories">Other Accessories</option>
-                  </NativeSelect>
+                  <CustomSelect
+                    id="productType"
+                    value={watch("productType") || "bags"}
+                    onValueChange={(val) =>
+                      setValue(
+                        "productType",
+                        val as ProductFormValues["productType"],
+                      )
+                    }
+                    options={[
+                      { value: "bags", label: "Handcrafted Bags" },
+                      { value: "shoes", label: "Shoes" },
+                      { value: "belts", label: "Belts" },
+                      { value: "wallets", label: "Wallets" },
+                      { value: "purses", label: "Purses" },
+                      { value: "accessories", label: "Other Accessories" },
+                    ]}
+                  />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="categories">Category</Label>
-                  <NativeSelect id="categories" {...register("categories")}>
-                    <option value="">Select category</option>
-                    {categories.map((c) => (
-                      <option key={c._id} value={c._id}>
-                        {c.categoryName}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <CustomSelect
+                    id="categories"
+                    value={watch("categories") || ""}
+                    onValueChange={(val) => setValue("categories", val)}
+                    placeholder="Select category"
+                    options={[
+                      { value: "", label: "Select category" },
+                      ...categories.map((c) => ({
+                        value: c._id,
+                        label: c.categoryName,
+                      })),
+                    ]}
+                  />
                 </div>
               </div>
 

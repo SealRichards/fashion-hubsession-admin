@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Loader, PageHeader, StatusBadge } from "@/components/shared";
 import { useOrderDetail, useUpdateOrderStatus } from "@/hooks";
 import { formatCurrency, formatDateTime, formatShortId } from "@/utils/formatters";
@@ -84,17 +84,15 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="status">Order Status</Label>
-              <NativeSelect
+              <CustomSelect
                 id="status"
                 value={status}
-                onChange={(e) => setStatus(e.target.value as OrderStatus)}
-              >
-                {[...TIMELINE, "Cancelled"].map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </NativeSelect>
+                onValueChange={(val) => setStatus(val as OrderStatus)}
+                options={[...TIMELINE, "Cancelled"].map((s) => ({
+                  value: s,
+                  label: s,
+                }))}
+              />
             </div>
 
             <div className="space-y-1.5">

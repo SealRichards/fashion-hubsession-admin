@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Loader, PageHeader, StatusBadge } from "@/components/shared";
 import { useCategories, useCreateCategory, useDeleteCategory } from "@/hooks";
 import { categorySchema, type CategoryFormValues } from "@/validations/store";
@@ -19,7 +19,7 @@ export default function CategoriesPage() {
   const deleteCategory = useDeleteCategory();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const { register, handleSubmit, reset } = useForm<CategoryFormValues>({
+  const { register, handleSubmit, setValue, watch, reset } = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
     defaultValues: { categoryType: "bags" },
   });
@@ -63,11 +63,21 @@ export default function CategoriesPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="categoryType">Group</Label>
-                <NativeSelect id="categoryType" {...register("categoryType")}>
-                  <option value="bags">Bags &amp; Purses</option>
-                  <option value="shoes_accessories">Shoes &amp; Accessories</option>
-                  <option value="general">General</option>
-                </NativeSelect>
+                <CustomSelect
+                  id="categoryType"
+                  value={watch("categoryType") || "bags"}
+                  onValueChange={(val) =>
+                    setValue(
+                      "categoryType",
+                      val as CategoryFormValues["categoryType"],
+                    )
+                  }
+                  options={[
+                    { value: "bags", label: "Bags & Purses" },
+                    { value: "shoes_accessories", label: "Shoes & Accessories" },
+                    { value: "general", label: "General" },
+                  ]}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="subcategoriesText">Subcategories (comma-separated)</Label>

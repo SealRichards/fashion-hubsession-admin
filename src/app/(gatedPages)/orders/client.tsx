@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import {
   EmptyState,
   Loader,
@@ -68,27 +68,27 @@ export default function OrdersClient() {
         onSearchChange={setSearch}
         placeholder="Search order ID, customer name, or email..."
       >
-        <NativeSelect
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="w-44"
-        >
-          <option value="all">All Statuses</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </NativeSelect>
-        <NativeSelect
-          value={channelFilter}
-          onChange={(e) => setChannelFilter(e.target.value)}
-          className="w-40"
-        >
-          <option value="all">All Channels</option>
-          <option value="online">Paystack Online</option>
-          <option value="whatsapp">WhatsApp</option>
-        </NativeSelect>
+        <div className="w-44">
+          <CustomSelect
+            value={statusFilter}
+            onValueChange={setStatusFilter}
+            options={[
+              { value: "all", label: "All Statuses" },
+              ...ORDER_STATUSES.map((s) => ({ value: s, label: s })),
+            ]}
+          />
+        </div>
+        <div className="w-40">
+          <CustomSelect
+            value={channelFilter}
+            onValueChange={setChannelFilter}
+            options={[
+              { value: "all", label: "All Channels" },
+              { value: "online", label: "Paystack Online" },
+              { value: "whatsapp", label: "WhatsApp" },
+            ]}
+          />
+        </div>
       </SearchFilterBar>
 
       {filtered.length === 0 ? (
@@ -129,22 +129,22 @@ export default function OrdersClient() {
                       <StatusBadge status={order.paymentStatus} />
                     </td>
                     <td className="px-4 py-3">
-                      <NativeSelect
-                        value={order.status}
-                        onChange={(e) =>
-                          updateStatus.mutate({
-                            id: order._id,
-                            status: e.target.value as OrderStatus,
-                          })
-                        }
-                        className="h-8 w-40 text-xs"
-                      >
-                        {ORDER_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
-                          </option>
-                        ))}
-                      </NativeSelect>
+                      <div className="w-40">
+                        <CustomSelect
+                          value={order.status}
+                          onValueChange={(val) =>
+                            updateStatus.mutate({
+                              id: order._id,
+                              status: val as OrderStatus,
+                            })
+                          }
+                          className="h-8 text-xs"
+                          options={ORDER_STATUSES.map((s) => ({
+                            value: s,
+                            label: s,
+                          }))}
+                        />
+                      </div>
                     </td>
                     <td className="px-4 py-3 font-semibold">
                       {formatCurrency(order.amount, order.currency)}

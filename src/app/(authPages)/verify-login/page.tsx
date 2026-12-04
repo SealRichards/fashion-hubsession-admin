@@ -54,18 +54,14 @@ export default function VerifyAdminLoginPage() {
           <CardHeader>
             <CardTitle className="text-xl">Verify Admin OTP</CardTitle>
             <CardDescription>
-              Enter the 6-digit verification code sent to your administrator email.
+              {emailValue
+                ? `Enter the 6-digit verification code sent to ${emailValue}.`
+                : "Enter the 6-digit verification code sent to your administrator email."}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="email">Admin Email</Label>
-                <Input id="email" type="email" {...register("email")} />
-                {errors.email && (
-                  <p className="text-xs text-destructive">{errors.email.message}</p>
-                )}
-              </div>
+              <input type="hidden" {...register("email")} />
 
               <div className="space-y-1.5">
                 <Label htmlFor="otp">6-Digit OTP</Label>

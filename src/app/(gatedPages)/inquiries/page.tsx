@@ -4,7 +4,7 @@ import React from "react";
 import { Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/native-select";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { EmptyState, Loader, PageHeader, StatusBadge } from "@/components/shared";
 import { useDeleteInquiry, useInquiries, useUpdateInquiry } from "@/hooks";
 import { formatDateTime } from "@/utils/formatters";
@@ -60,22 +60,22 @@ export default function InquiriesPage() {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <NativeSelect
-                    value={inq.status}
-                    onChange={(e) =>
-                      updateInquiry.mutate({
-                        id: inq._id,
-                        status: e.target.value as InquiryStatus,
-                      })
-                    }
-                    className="h-8 w-36 text-xs"
-                  >
-                    {INQUIRY_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </NativeSelect>
+                  <div className="w-36">
+                    <CustomSelect
+                      value={inq.status}
+                      onValueChange={(val) =>
+                        updateInquiry.mutate({
+                          id: inq._id,
+                          status: val as InquiryStatus,
+                        })
+                      }
+                      className="h-8 text-xs"
+                      options={INQUIRY_STATUSES.map((s) => ({
+                        value: s,
+                        label: s,
+                      }))}
+                    />
+                  </div>
                   <Button
                     type="button"
                     size="icon"

@@ -32,3 +32,15 @@ export type UpdateGiftCardPayload = {
   balance?: number;
 };
 
+export type GiftCardTier = MongoEntity & {
+  amount: number;
+  label: string;
+  isActive: boolean;
+};
+
+export type CreateGiftCardTierPayload = {
+  amount: number;
+  label?: string;
+  isActive?: boolean;
+};
+

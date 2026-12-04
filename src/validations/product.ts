@@ -3,15 +3,10 @@ import { z } from "zod";
 export const productFormSchema = z.object({
   productName: z.string().min(2, "Product name is required"),
   sku: z.string().optional().default(""),
-  productType: z.enum([
-    "bags",
-    "shoes",
-    "belts",
-    "wallets",
-    "purses",
-    "accessories",
-  ]),
+  productType: z.string().min(1, "Product type is required"),
   collectionName: z.string().optional().default(""),
+  collectionRef: z.string().optional().default(""),
+  availabilityStatus: z.enum(["in_store", "pre_order"]).default("in_store"),
   material: z.string().optional().default(""),
   description: z.string().min(10, "Description must be at least 10 characters"),
   careInstructions: z.string().optional().default(""),

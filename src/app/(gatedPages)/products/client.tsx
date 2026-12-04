@@ -15,7 +15,7 @@ import {
   StatusBadge,
   ViewModeToggle,
 } from "@/components/shared";
-import { useAdminProducts, useDeleteProduct } from "@/hooks";
+import { useAdminProducts, useDeleteProduct, useProductTypes } from "@/hooks";
 import { formatCurrency, getStockLevel } from "@/utils/formatters";
 import type { Product, ViewMode } from "@/types";
 
@@ -27,6 +27,7 @@ export default function ProductsClient() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
   const { data: products = [], isLoading } = useAdminProducts(typeFilter);
+  const { data: productTypes = [] } = useProductTypes();
   const deleteProduct = useDeleteProduct();
 
   const filtered = useMemo(() => {
@@ -81,13 +82,11 @@ export default function ProductsClient() {
             value={typeFilter}
             onValueChange={setTypeFilter}
             options={[
-              { value: "all", label: "All Categories" },
-              { value: "bags", label: "Handcrafted Bags" },
-              { value: "shoes", label: "Shoes" },
-              { value: "belts", label: "Belts" },
-              { value: "wallets", label: "Wallets" },
-              { value: "purses", label: "Purses" },
-              { value: "accessories", label: "Accessories" },
+              { value: "all", label: "All Product Types" },
+              ...productTypes.map((pt) => ({
+                value: pt.slug,
+                label: pt.name,
+              })),
             ]}
           />
         </div>

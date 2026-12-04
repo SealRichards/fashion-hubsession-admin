@@ -12,8 +12,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { Switch } from "@/components/ui/switch";
+import { TagInput } from "@/components/ui/tag-input";
 import { PageHeader } from "@/components/shared";
-import { useCategories, useCreateProduct, useUpdateProduct } from "@/hooks";
+import {
+  useCategories,
+  useCollections,
+  useCreateProduct,
+  useProductTypes,
+  useUpdateProduct,
+} from "@/hooks";
 import { productFormSchema, type ProductFormValues } from "@/validations/product";
 import type { Product } from "@/types";
 
@@ -25,6 +32,8 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
   const router = useRouter();
   const isEdit = Boolean(initialProduct);
   const { data: categories = [] } = useCategories();
+  const { data: collections = [] } = useCollections();
+  const { data: productTypes = [] } = useProductTypes();
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
 
@@ -51,8 +60,10 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
     defaultValues: {
       productName: initialProduct?.productName ?? "",
       sku: initialProduct?.sku ?? "",
-      productType: initialProduct?.productType ?? "bags",
-      collectionName: initialProduct?.collectionName ?? "FH Signatures",
+      productType: initialProduct?.productType ?? "",
+      collectionName: initialProduct?.collectionName ?? "",
+      collectionRef: initialProduct?.collectionRef ?? "",
+      availabilityStatus: initialProduct?.availabilityStatus ?? "in_store",
       material: initialProduct?.material ?? "Aso-oke",
       description: initialProduct?.description ?? "",
       careInstructions: initialProduct?.careInstructions ?? "",
@@ -87,6 +98,10 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
     formData.append("sku", values.sku || "");
     formData.append("productType", values.productType);
     formData.append("collectionName", values.collectionName || "");
+    if (values.collectionRef) {
+      formData.append("collectionRef", values.collectionRef);
+    }
+    formData.append("availabilityStatus", values.availabilityStatus || "in_store");
     formData.append("material", values.material || "");
     formData.append("description", values.description);
     formData.append("careInstructions", values.careInstructions || "");
@@ -185,22 +200,21 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
                   <Label htmlFor="productType">Product Type</Label>
                   <CustomSelect
                     id="productType"
-                    value={watch("productType") || "bags"}
-                    onValueChange={(val) =>
-                      setValue(
-                        "productType",
-                        val as ProductFormValues["productType"],
-                      )
+                    value={watch("productType") || ""}
+                    placeholder={
+                      productTypes.length === 0
+                        ? "Create a product type first"
+                        : "Select product type"
                     }
-                    options={[
-                      { value: "bags", label: "Handcrafted Bags" },
-                      { value: "shoes", label: "Shoes" },
-                      { value: "belts", label: "Belts" },
-                      { value: "wallets", label: "Wallets" },
-                      { value: "purses", label: "Purses" },
-                      { value: "accessories", label: "Other Accessories" },
-                    ]}
+                    onValueChange={(val) => setValue("productType", val)}
+                    options={productTypes.map((pt) => ({
+                      value: pt.slug,
+                      label: pt.name,
+                    }))}
                   />
+                  {errors.productType && (
+                    <p className="text-xs text-destructive">{errors.productType.message}</p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="categories">Category</Label>
@@ -208,12 +222,18 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
                     id="categories"
                     value={watch("categories") || ""}
                     onValueChange={(val) => setValue("categories", val)}
-                    placeholder="Select category"
+                    placeholder={
+                      categories.length === 0
+                        ? "Create a category first"
+                        : "Select category"
+                    }
                     options={[
                       { value: "", label: "Select category" },
                       ...categories.map((c) => ({
                         value: c._id,
-                        label: c.categoryName,
+                        label: c.collectionName
+                          ? `${c.categoryName} (${c.collectionName})`
+                          : c.categoryName,
                       })),
                     ]}
                   />
@@ -230,21 +250,55 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="collectionName">Collection</Label>
-                  <Input
-                    id="collectionName"
-                    placeholder="FH Signatures"
-                    {...register("collectionName")}
+                  <Label htmlFor="collectionRef">Collection</Label>
+                  <CustomSelect
+                    id="collectionRef"
+                    value={watch("collectionRef") || ""}
+                    placeholder={
+                      collections.length === 0
+                        ? "Create a collection first"
+                        : "Select collection"
+                    }
+                    onValueChange={(val) => {
+                      setValue("collectionRef", val);
+                      const matched = collections.find((c) => c._id === val);
+                      setValue("collectionName", matched?.name || "");
+                    }}
+                    options={[
+                      { value: "", label: "Select collection" },
+                      ...collections.map((c) => ({
+                        value: c._id,
+                        label: c.name,
+                      })),
+                    ]}
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="dimensions">Dimensions</Label>
-                  <Input
-                    id="dimensions"
-                    placeholder="28cm x 20cm x 11cm"
-                    {...register("dimensions")}
+                  <Label htmlFor="availabilityStatus">Store Availability</Label>
+                  <CustomSelect
+                    id="availabilityStatus"
+                    value={watch("availabilityStatus") || "in_store"}
+                    onValueChange={(val) =>
+                      setValue(
+                        "availabilityStatus",
+                        val as "in_store" | "pre_order",
+                      )
+                    }
+                    options={[
+                      { value: "in_store", label: "Available in Store" },
+                      { value: "pre_order", label: "Pre-Order Only" },
+                    ]}
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="dimensions">Dimensions</Label>
+                <Input
+                  id="dimensions"
+                  placeholder="28cm x 20cm x 11cm"
+                  {...register("dimensions")}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -372,19 +426,21 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="colors">Colors (comma-separated)</Label>
-                <Input
+                <Label htmlFor="colors">Colors (press Enter to add)</Label>
+                <TagInput
                   id="colors"
-                  placeholder="Luxury Black, Champagne Gold"
-                  {...register("colors")}
+                  value={watch("colors") || ""}
+                  onValueChange={(val) => setValue("colors", val)}
+                  placeholder="Luxury Black (press Enter)"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="sizes">Sizes (comma-separated)</Label>
-                <Input
+                <Label htmlFor="sizes">Sizes (press Enter to add)</Label>
+                <TagInput
                   id="sizes"
-                  placeholder="Small, Medium, Large"
-                  {...register("sizes")}
+                  value={watch("sizes") || ""}
+                  onValueChange={(val) => setValue("sizes", val)}
+                  placeholder="Small, Medium, Large (press Enter)"
                 />
               </div>
             </CardContent>

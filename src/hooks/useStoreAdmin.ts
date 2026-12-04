@@ -20,10 +20,13 @@ import type {
   BroadcastNotificationPayload,
   BlogPayload,
   CategoryPayload,
+  CollectionPayload,
+  CreateGiftCardTierPayload,
   DeliveryFeePayload,
   DiscountPayload,
   FaqPayload,
   NewsletterTemplatePayload,
+  ProductTypePayload,
   UpdateGiftCardPayload,
   UpdateInquiryPayload,
 } from "@/types";
@@ -53,6 +56,65 @@ export const useDeleteCategory = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-categories"] });
       toast.success("Category deleted");
+    },
+  });
+};
+
+// Collections
+export const useCollections = () =>
+  useQuery({
+    queryKey: ["admin-collections"],
+    queryFn: async () => (await categoryRequests.getAllCollections()).data,
+  });
+
+export const useCreateCollection = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CollectionPayload) => categoryRequests.createCollection(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-collections"] });
+      toast.success("Collection created");
+    },
+  });
+};
+
+export const useDeleteCollection = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => categoryRequests.deleteCollection(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-collections"] });
+      toast.success("Collection deleted");
+    },
+  });
+};
+
+// Product Types
+export const useProductTypes = () =>
+  useQuery({
+    queryKey: ["admin-product-types"],
+    queryFn: async () => (await categoryRequests.getAllProductTypes()).data,
+  });
+
+export const useCreateProductType = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ProductTypePayload) =>
+      categoryRequests.createProductType(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-product-types"] });
+      toast.success("Product type created");
+    },
+  });
+};
+
+export const useDeleteProductType = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => categoryRequests.deleteProductType(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-product-types"] });
+      toast.success("Product type deleted");
     },
   });
 };
@@ -316,6 +378,34 @@ export const useDeleteGiftCard = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-gift-cards"] });
       toast.success("Gift card deleted");
+    },
+  });
+};
+
+export const useGiftCardTiers = () =>
+  useQuery({
+    queryKey: ["admin-gift-card-tiers"],
+    queryFn: async () => (await giftCardRequests.getAllTiers()).data,
+  });
+
+export const useCreateGiftCardTier = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateGiftCardTierPayload) => giftCardRequests.createTier(payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-gift-card-tiers"] });
+      toast.success("Gift card amount added");
+    },
+  });
+};
+
+export const useDeleteGiftCardTier = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => giftCardRequests.deleteTier(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-gift-card-tiers"] });
+      toast.success("Gift card amount removed");
     },
   });
 };

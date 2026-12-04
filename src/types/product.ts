@@ -2,13 +2,7 @@ import type { MongoEntity } from "./common";
 import type { Category } from "./category";
 import type { Discount } from "./discount";
 
-export type ProductType =
-  | "bags"
-  | "shoes"
-  | "belts"
-  | "wallets"
-  | "purses"
-  | "accessories";
+export type ProductType = string;
 
 export type Product = MongoEntity & {
   productName: string;
@@ -16,6 +10,8 @@ export type Product = MongoEntity & {
   sku: string;
   productType: ProductType;
   collectionName: string;
+  collectionRef?: string;
+  availabilityStatus?: "in_store" | "pre_order";
   material: string;
   description: string;
   careInstructions: string;

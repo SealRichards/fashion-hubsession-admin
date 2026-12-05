@@ -1,8 +1,19 @@
 "use client";
 
-import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Check,
+  Mail,
+  MapPin,
+  Package,
+  Phone,
+  Truck,
+  UserCheck,
+} from "lucide-react";
+import { TablePageSkeleton } from "@/components/Skeletons";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,35 +52,68 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Shipment ${formatShortId(order._id)}`}
+        title={`Dispatch ${formatShortId(order._id)}`}
         description={`Placed ${formatDateTime(order.createdAt)} · ${order.email}`}
         breadcrumbs={[
-          { label: "Store Hone", href: "/dashboard" },
-          { label: "Shipments", href: "/shipments" },
+          { label: "Store Home", href: "/dashboard" },
+          { label: "Dispatch", href: "/shipments" },
           { label: formatShortId(order._id) },
         ]}
-        actions={<StatusBadge status={order.status} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/shipments" className="gap-1.5">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                All Dispatch
+              </Link>
+            </Button>
+            <StatusBadge status={order.status} />
+          </div>
+        }
       />
 
-      {/* Timeline */}
+      {/* Fulfilment Progress Stepper */}
       <Card>
-        <CardHeader>
-          <CardTitle>Fulfilment Progress</CardTitle>
+        <CardHeader className="border-b pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base">Fulfilment Milestone Tracker</CardTitle>
+              <CardDescription>
+                Real-time stage synced with client order tracking
+              </CardDescription>
+            </div>
+            <StatusBadge status={order.paymentStatus} />
+          </div>
         </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <CardContent className="pt-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
             {TIMELINE.map((step, idx) => {
               const reached = activeIdx >= idx;
+              const isCurrent = activeIdx === idx;
               return (
                 <div
                   key={step}
-                  className={`rounded-lg border p-3 text-center text-xs font-medium ${
+                  className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-xs font-medium transition ${
                     reached
-                      ? "border-brand-gold bg-brand-black text-brand-ivory"
-                      : "bg-muted/30 text-muted-foreground"
+                      ? "border-brand-gold/60 bg-brand-black text-brand-ivory shadow-sm"
+                      : "bg-muted/25 text-muted-foreground"
                   }`}
                 >
-                  {step}
+                  <span
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                      reached
+                        ? "bg-brand-gold text-brand-black"
+                        : "border bg-background text-muted-foreground"
+                    }`}
+                  >
+                    {reached ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{step}</p>
+                    {isCurrent ? (
+                      <p className="text-[10px] text-brand-gold">Current stage</p>
+                    ) : null}
+                  </div>
                 </div>
               );
             })}
@@ -78,11 +122,18 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
       </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-5">
-          <CardHeader>
-            <CardTitle>Update Dispatch &amp; Tracking</CardTitle>
+        {/* Dispatch Controls */}
+        <Card className="h-fit lg:col-span-5">
+          <CardHeader className="border-b pb-4">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Truck className="h-4 w-4 text-brand-gold" />
+              Update Dispatch &amp; Tracking
+            </CardTitle>
+            <CardDescription>
+              Assign courier waybill and notify the client on status change
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 pt-5">
             <div className="space-y-1.5">
               <Label htmlFor="status">Order Status</Label>
               <CustomSelect
@@ -118,43 +169,99 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
                 })
               }
             >
-              {updateOrder.isPending ? "Saving..." : "Save Shipment Update"}
+              {updateOrder.isPending ? "Saving Update..." : "Save Dispatch Update"}
             </Button>
           </CardContent>
         </Card>
 
+        {/* Recipient & Line Items */}
         <Card className="lg:col-span-7">
-          <CardHeader>
-            <CardTitle>Delivery Address &amp; Items</CardTitle>
+          <CardHeader className="border-b pb-4">
+            <CardTitle className="text-base">Delivery Dossier &amp; Commissioned Pieces</CardTitle>
+            <CardDescription>
+              Channel: <span className="capitalize">{order.orderChannel}</span> · Payment:{" "}
+              <span className="capitalize">{order.paymentMethod.replace(/_/g, " ")}</span>
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm">
-            <div className="rounded-lg bg-muted/40 p-3 text-xs space-y-1">
-              <p>
-                <strong>Recipient:</strong> {order.customerName || order.email}
-              </p>
-              <p>
-                <strong>Phone / WhatsApp:</strong> {order.phone || order.whatsappNumber || "—"}
-              </p>
-              <p>
-                <strong>Address:</strong>{" "}
-                {[order.address, order.city, order.state, order.country]
-                  .filter(Boolean)
-                  .join(", ") || "—"}
-              </p>
+          <CardContent className="space-y-5 pt-5 text-sm">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex items-start gap-2.5 rounded-xl border bg-muted/20 p-3 text-xs">
+                <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-gold" />
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Recipient
+                  </p>
+                  <p className="mt-0.5 font-semibold text-foreground">
+                    {order.customerName || "Client"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-xl border bg-muted/20 p-3 text-xs">
+                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-brand-gold" />
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Phone / WhatsApp
+                  </p>
+                  <p className="mt-0.5 font-semibold text-foreground">
+                    {order.phone || order.whatsappNumber || "—"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-xl border bg-muted/20 p-3 text-xs">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand-gold" />
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Email
+                  </p>
+                  <p className="mt-0.5 truncate font-semibold text-foreground">
+                    {order.email}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5 rounded-xl border bg-muted/20 p-3 text-xs">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-gold" />
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    Delivery Address
+                  </p>
+                  <p className="mt-0.5 font-semibold text-foreground">
+                    {[order.address, order.city, order.state, order.country]
+                      .filter(Boolean)
+                      .join(", ") || "—"}
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Order Items ({order.products.length})
+              </p>
               {order.products.map((item, idx) => (
                 <div
                   key={`${item._id}-${idx}`}
-                  className="flex items-center justify-between rounded-lg border p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl border p-3"
                 >
-                  <div>
-                    <p className="font-medium">{item.productName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      Qty: {item.quantity} {item.color ? `· ${item.color}` : ""}{" "}
-                      {item.size ? `· ${item.size}` : ""}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    {item.attachments?.[0] ? (
+                      <img
+                        src={item.attachments[0]}
+                        alt={item.productName}
+                        className="h-11 w-11 rounded-lg border object-cover object-top"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground">
+                        <Package className="h-4 w-4" />
+                      </div>
+                    )}
+                    <div>
+                      <p className="font-medium">{item.productName}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Qty: {item.quantity}
+                        {item.color ? ` · ${item.color}` : ""}
+                        {item.size ? ` · ${item.size}` : ""}
+                      </p>
+                    </div>
                   </div>
                   <span className="font-semibold">
                     {formatCurrency(item.price * item.quantity, order.currency)}
@@ -162,10 +269,16 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
                 </div>
               ))}
             </div>
+
+            <div className="flex items-center justify-between border-t pt-3 text-sm font-bold">
+              <span>Order Total (incl. delivery)</span>
+              <span className="font-serif text-lg text-brand-gold">
+                {formatCurrency(order.amount, order.currency)}
+              </span>
+            </div>
           </CardContent>
         </Card>
       </div>
     </div>
   );
 }
-

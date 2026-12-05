@@ -1,6 +1,30 @@
 import type { MongoEntity } from "./common";
 
-export type CategoryType = "bags" | "shoes_accessories" | "general";
+export type CategoryType = string;
+
+export type Collection = MongoEntity & {
+  name: string;
+  slug: string;
+  description: string;
+  isActive: boolean;
+};
+
+export type CollectionPayload = {
+  name: string;
+  description?: string;
+  isActive?: boolean;
+};
+
+export type ProductTypeItem = MongoEntity & {
+  name: string;
+  slug: string;
+  isActive: boolean;
+};
+
+export type ProductTypePayload = {
+  name: string;
+  isActive?: boolean;
+};
 
 export type Subcategory = {
   _id?: string;
@@ -14,6 +38,8 @@ export type Category = MongoEntity & {
   description: string;
   image: string;
   categoryType: CategoryType;
+  collectionRef?: string;
+  collectionName?: string;
   subcategories: Subcategory[];
 };
 
@@ -22,7 +48,9 @@ export type CategoryPayload = {
   slug?: string;
   description?: string;
   image?: string;
-  categoryType: CategoryType;
+  categoryType?: CategoryType;
+  collectionId?: string;
+  collectionName?: string;
   subcategories?: Subcategory[];
 };
 

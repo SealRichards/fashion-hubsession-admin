@@ -1,5 +1,6 @@
 "use client";
 
+import { FormPageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { PageHeader, StatusBadge } from "@/components/shared";
 import {
   useChangePassword,
   useGetLoggedInAdmin,
@@ -43,7 +44,7 @@ export default function SettingsClient() {
     resolver: zodResolver(changePasswordSchema),
   });
 
-  if (isLoading || !admin) return <Loader label="Loading settings..." />;
+  if (isLoading || !admin) return <FormPageSkeleton />;
 
   return (
     <div className="space-y-6">

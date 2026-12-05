@@ -1,5 +1,6 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import { Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { PageHeader, StatusBadge } from "@/components/shared";
 import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import { useCreateDiscount, useDeleteDiscount, useDiscounts } from "@/hooks";
 import { discountSchema, type DiscountFormValues } from "@/validations/store";
@@ -29,7 +30,7 @@ export default function DiscountsPage() {
     reset();
   };
 
-  if (isLoading) return <Loader label="Loading discount codes..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">

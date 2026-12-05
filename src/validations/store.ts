@@ -2,9 +2,13 @@ import { z } from "zod";
 
 export const categorySchema = z.object({
   categoryName: z.string().min(2, "Category name is required"),
-  categoryType: z.enum(["bags", "shoes_accessories", "general"]),
+  collectionId: z.string().min(1, "Collection is required"),
+  categoryType: z.string().optional().default(""),
   description: z.string().optional().default(""),
-  subcategoriesText: z.string().optional().default(""),
+  subcategories: z
+    .array(z.object({ subcategoryName: z.string().min(1) }))
+    .optional()
+    .default([]),
 });
 
 export type CategoryFormValues = z.infer<typeof categorySchema>;

@@ -1,10 +1,11 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { PageHeader, StatusBadge } from "@/components/shared";
 import { useOrderDetail, useUpdateOrderStatus } from "@/hooks";
 import { formatCurrency, formatDateTime, formatShortId } from "@/utils/formatters";
 
@@ -12,7 +13,7 @@ export default function TransactionDetailClient({ id }: { id: string }) {
   const { data: order, isLoading } = useOrderDetail(id);
   const updateOrder = useUpdateOrderStatus();
 
-  if (isLoading) return <Loader label="Loading transaction detail..." />;
+  if (isLoading) return <TablePageSkeleton />;
   if (!order) return null;
 
   return (

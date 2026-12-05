@@ -1,16 +1,17 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import { Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { EmptyState, Loader, PageHeader } from "@/components/shared";
+import { EmptyState, PageHeader } from "@/components/shared";
 import { useAdminReviews } from "@/hooks";
 import { formatDate } from "@/utils/formatters";
 
 export default function ReviewsPage() {
   const { data: reviews = [], isLoading } = useAdminReviews();
 
-  if (isLoading) return <Loader label="Loading customer reviews..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">

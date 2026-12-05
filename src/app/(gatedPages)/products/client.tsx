@@ -1,5 +1,6 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Edit, Eye, Plus, Trash2 } from "lucide-react";
@@ -9,13 +10,12 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import {
   ConfirmDialog,
   EmptyState,
-  Loader,
   PageHeader,
   SearchFilterBar,
   StatusBadge,
   ViewModeToggle,
 } from "@/components/shared";
-import { useAdminProducts, useDeleteProduct } from "@/hooks";
+import { useAdminProducts, useDeleteProduct, useProductTypes } from "@/hooks";
 import { formatCurrency, getStockLevel } from "@/utils/formatters";
 import type { Product, ViewMode } from "@/types";
 
@@ -27,6 +27,7 @@ export default function ProductsClient() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
   const { data: products = [], isLoading } = useAdminProducts(typeFilter);
+  const { data: productTypes = [] } = useProductTypes();
   const deleteProduct = useDeleteProduct();
 
   const filtered = useMemo(() => {
@@ -47,7 +48,7 @@ export default function ProductsClient() {
     });
   }, [products, search, stockFilter]);
 
-  if (isLoading) return <Loader label="Loading product catalog..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -55,7 +56,7 @@ export default function ProductsClient() {
         title="Products"
         description="Browse, filter, and manage your Fashion Hubsession handcrafted catalog."
         breadcrumbs={[
-          { label: "Ecommerce", href: "/dashboard" },
+          { label: "Store Hone", href: "/dashboard" },
           { label: "Products" },
         ]}
         actions={
@@ -81,13 +82,11 @@ export default function ProductsClient() {
             value={typeFilter}
             onValueChange={setTypeFilter}
             options={[
-              { value: "all", label: "All Categories" },
-              { value: "bags", label: "Handcrafted Bags" },
-              { value: "shoes", label: "Shoes" },
-              { value: "belts", label: "Belts" },
-              { value: "wallets", label: "Wallets" },
-              { value: "purses", label: "Purses" },
-              { value: "accessories", label: "Accessories" },
+              { value: "all", label: "All Product Types" },
+              ...productTypes.map((pt) => ({
+                value: pt.slug,
+                label: pt.name,
+              })),
             ]}
           />
         </div>

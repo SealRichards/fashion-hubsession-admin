@@ -1,12 +1,13 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { PageHeader, StatusBadge } from "@/components/shared";
 import { useOrderDetail, useUpdateOrderStatus } from "@/hooks";
 import { formatCurrency, formatDateTime, formatShortId } from "@/utils/formatters";
 import type { OrderStatus } from "@/types";
@@ -32,7 +33,7 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
     }
   }, [order]);
 
-  if (isLoading) return <Loader label="Loading shipment details..." />;
+  if (isLoading) return <TablePageSkeleton />;
   if (!order) return null;
 
   const activeIdx = TIMELINE.indexOf(order.status);
@@ -43,7 +44,7 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
         title={`Shipment ${formatShortId(order._id)}`}
         description={`Placed ${formatDateTime(order.createdAt)} · ${order.email}`}
         breadcrumbs={[
-          { label: "Ecommerce", href: "/dashboard" },
+          { label: "Store Hone", href: "/dashboard" },
           { label: "Shipments", href: "/shipments" },
           { label: formatShortId(order._id) },
         ]}

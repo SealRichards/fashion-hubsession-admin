@@ -70,5 +70,7 @@ export type UpdateOrderStatusPayload = {
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
   trackingNumber?: string;
+  refund?: boolean;
+  cancelReason?: string;
 };
 

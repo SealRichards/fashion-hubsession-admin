@@ -115,29 +115,35 @@ export function Navbar({ user }: { user: AdminUser }) {
                     No notifications yet.
                   </p>
                 ) : (
-                  notifications.slice(0, 6).map((item) => (
-                    <Link
-                      key={item._id}
-                      href={item.onClick || "/notifications"}
-                      onClick={() => setNotifOpen(false)}
-                      className={`block px-4 py-3 text-xs transition hover:bg-muted/50 ${
-                        !item.read ? "bg-brand-gold/5" : ""
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="font-medium text-foreground">{item.title}</p>
-                        {!item.read && (
-                          <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-gold" />
-                        )}
-                      </div>
-                      <p className="mt-0.5 line-clamp-2 text-muted-foreground">
-                        {item.description}
-                      </p>
-                      <p className="mt-1 text-[10px] text-muted-foreground">
-                        {formatDate(item.createdAt)}
-                      </p>
-                    </Link>
-                  ))
+                  notifications.slice(0, 6).map((item) => {
+                    const normalizedHref = (item.onClick || "/notifications")
+                      .replace(/^\/admin(?=\/|$)/, "")
+                      .replace(/^\/newsletter-management$/, "/newsletter");
+                    const targetHref = normalizedHref || "/notifications";
+                    return (
+                      <Link
+                        key={item._id}
+                        href={targetHref}
+                        onClick={() => setNotifOpen(false)}
+                        className={`block px-4 py-3 text-xs transition hover:bg-muted/50 ${
+                          !item.read ? "bg-brand-gold/5" : ""
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="font-medium text-foreground">{item.title}</p>
+                          {!item.read && (
+                            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-gold" />
+                          )}
+                        </div>
+                        <p className="mt-0.5 line-clamp-2 text-muted-foreground">
+                          {item.description}
+                        </p>
+                        <p className="mt-1 text-[10px] text-muted-foreground">
+                          {formatDate(item.createdAt)}
+                        </p>
+                      </Link>
+                    );
+                  })
                 )}
               </div>
 

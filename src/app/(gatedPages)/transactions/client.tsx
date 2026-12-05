@@ -1,12 +1,12 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   EmptyState,
-  Loader,
   PageHeader,
   SearchFilterBar,
   StatCard,
@@ -31,7 +31,7 @@ export default function TransactionsClient() {
     );
   }, [orders, search]);
 
-  if (isLoading) return <Loader label="Loading Paystack & WhatsApp transactions..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   const completedTotal = orders
     .filter((o) => o.paymentStatus === "completed")

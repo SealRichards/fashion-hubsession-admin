@@ -15,31 +15,13 @@ import {
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { StatCard, Loader, PageHeader } from "@/components/shared";
+import { StatCard, PageHeader } from "@/components/shared";
+import { DashboardSkeleton } from "@/components/Skeletons";
 import { useAdminCustomers, useAdminOrders, useAdminProducts } from "@/hooks";
 import { formatCurrency } from "@/utils/formatters";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-
-const RETENTION_MATRIX = [
-  [100, 74, 58, 49, 41, 34, 24],
-  [100, 68, 52, 43, 35, 29, 0],
-  [100, 64, 49, 39, 31, 0, 0],
-  [100, 61, 46, 36, 0, 0, 0],
-  [100, 57, 42, 0, 0, 0, 0],
-  [100, 53, 0, 0, 0, 0, 0],
-  [100, 0, 0, 0, 0, 0, 0],
-];
-
-const WEEKLY_CUSTOMER_SPARK = [
-  { day: "Mon", count: 14 },
-  { day: "Tue", count: 18 },
-  { day: "Wed", count: 15 },
-  { day: "Thu", count: 24 },
-  { day: "Fri", count: 19 },
-  { day: "Sat", count: 26 },
-  { day: "Sun", count: 28 },
-];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export default function DashboardClient() {
   const { data: orders = [], isLoading: loadingOrders } = useAdminOrders();
@@ -61,6 +43,32 @@ export default function DashboardClient() {
       (c) => new Date(c.createdAt).getTime() >= thirtyDaysAgo,
     ).length;
 
+    const ordersByUser = new Map<string, number>();
+    for (const o of orders) {
+      const uid = typeof o.user === "string" ? o.user : o.user?._id || o.email;
+      if (uid) ordersByUser.set(uid, (ordersByUser.get(uid) ?? 0) + 1);
+    }
+    const orderingUsers = ordersByUser.size;
+    const repeatUsers = Array.from(ordersByUser.values()).filter((c) => c > 1).length;
+    const retentionRate =
+      orderingUsers > 0 ? Math.round((repeatUsers / orderingUsers) * 100) : 0;
+
+    const now = new Date();
+    const weeklyCustomers = Array.from({ length: 7 }).map((_, offset) => {
+      const d = new Date(now);
+      d.setDate(now.getDate() - (6 - offset));
+      const dayLabel = WEEKDAYS[d.getDay()] ?? "Day";
+      const count = customers.filter((c) => {
+        const cd = new Date(c.createdAt);
+        return (
+          cd.getFullYear() === d.getFullYear() &&
+          cd.getMonth() === d.getMonth() &&
+          cd.getDate() === d.getDate()
+        );
+      }).length;
+      return { day: dayLabel, count };
+    });
+
     const monthlyRevenue = MONTHS.map((month, idx) => {
       const monthOrders = orders.filter(
         (o) => new Date(o.createdAt).getMonth() === idx,
@@ -74,10 +82,15 @@ export default function DashboardClient() {
 
     return {
       totalRevenue,
+      paidOrders,
       conversionRate,
       totalOrders: orders.length,
       activeCustomers,
       newCustomers,
+      retentionRate,
+      repeatUsers,
+      orderingUsers,
+      weeklyCustomers,
       monthlyRevenue,
       onlineCount,
       whatsappCount,
@@ -86,7 +99,7 @@ export default function DashboardClient() {
   }, [orders, customers, products]);
 
   if (loadingOrders || loadingCustomers || loadingProducts) {
-    return <Loader label="Loading Fashion Hubsession analytics..." />;
+    return <DashboardSkeleton />;
   }
 
   const peakMonthIndex = metrics.monthlyRevenue.reduce(
@@ -97,9 +110,9 @@ export default function DashboardClient() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Ecommerce Dashboard"
+        title="Fashion Hubsession Admin Dashboard"
         description="Real-time overview of Fashion Hubsession sales, handcrafted inventory, Paystack & WhatsApp orders."
-        breadcrumbs={[{ label: "Ecommerce" }, { label: "Dashboard" }]}
+        breadcrumbs={[{ label: "Store Home" }, { label: "Dashboard" }]}
         actions={
           <Button asChild>
             <Link href="/products/add">+ Add Product</Link>
@@ -107,36 +120,36 @@ export default function DashboardClient() {
         }
       />
 
-      {/* Top 5 KPI Cards (matching dashboard-8) */}
+      {/* Top 5 KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard
           label="Total Revenue"
           value={formatCurrency(metrics.totalRevenue)}
-          delta="+12.4%"
+          delta={`${metrics.paidOrders} paid`}
           trend="up"
         />
         <StatCard
           label="Payment Conversion"
           value={`${metrics.conversionRate}%`}
-          delta="+4.2%"
+          delta={`${metrics.paidOrders}/${metrics.totalOrders || 0}`}
           trend="up"
         />
         <StatCard
           label="Total Orders"
           value={metrics.totalOrders}
-          delta="+25%"
+          delta={`${metrics.onlineCount} online`}
           trend="up"
         />
         <StatCard
           label="Active Customers"
           value={metrics.activeCustomers}
-          delta="+18%"
+          delta={`of ${customers.length} total`}
           trend="up"
         />
         <StatCard
           label="New Customers (30d)"
           value={metrics.newCustomers}
-          delta="+15%"
+          delta="last 30 days"
           trend="up"
         />
       </div>
@@ -150,8 +163,8 @@ export default function DashboardClient() {
               <CardTitle className="mt-1 text-2xl font-bold">
                 {formatCurrency(metrics.totalRevenue)}
               </CardTitle>
-              <p className="mt-1 text-xs text-emerald-600 font-medium">
-                +8.2% ↗ <span className="text-muted-foreground font-normal">vs Last month</span>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Live revenue across all 12 months
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5 text-[11px]">
@@ -203,8 +216,8 @@ export default function DashboardClient() {
             <div>
               <p className="text-xs font-medium text-muted-foreground">Total Customers</p>
               <CardTitle className="mt-1 text-2xl font-bold">{customers.length}</CardTitle>
-              <p className="mt-1 text-xs text-emerald-600 font-medium">
-                +2.9% ↗ <span className="text-muted-foreground font-normal">vs Last week</span>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {metrics.newCustomers} joined in last 30 days
               </p>
             </div>
             <Button asChild variant="outline" size="sm">
@@ -228,7 +241,7 @@ export default function DashboardClient() {
             </div>
             <div className="h-[130px] pt-2">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={WEEKLY_CUSTOMER_SPARK}>
+                <AreaChart data={metrics.weeklyCustomers}>
                   <defs>
                     <linearGradient id="fhCustomerGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#C6A15B" stopOpacity={0.45} />
@@ -236,6 +249,7 @@ export default function DashboardClient() {
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={10} />
+                  <Tooltip />
                   <Area
                     type="monotone"
                     dataKey="count"
@@ -250,51 +264,30 @@ export default function DashboardClient() {
         </Card>
       </div>
 
-      {/* Bottom Row: User Retention Cohort + Store Activity Trend */}
+      {/* Bottom Row: Dynamic Customer Retention + Monthly Order Volume */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Customer Retention</p>
-              <CardTitle className="mt-1 text-2xl font-bold">24%</CardTitle>
-              <p className="mt-1 text-xs text-emerald-600 font-medium">+2.8% ↗</p>
+              <CardTitle className="mt-1 text-2xl font-bold">{metrics.retentionRate}%</CardTitle>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {metrics.repeatUsers} repeat of {metrics.orderingUsers} ordering clients
+              </p>
             </div>
             <Button asChild variant="outline" size="sm">
               <Link href="/activity-logs">Details</Link>
             </Button>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-1">
-              {RETENTION_MATRIX.map((row, rIdx) => (
-                <div key={rIdx} className="grid grid-cols-7 gap-1">
-                  {row.map((val, cIdx) => (
-                    <div
-                      key={cIdx}
-                      className="h-6 rounded-sm transition-opacity"
-                      style={{
-                        backgroundColor:
-                          val === 0
-                            ? "transparent"
-                            : val >= 70
-                              ? "#0B0B0B"
-                              : val >= 50
-                                ? "#4B463F"
-                                : val >= 35
-                                  ? "#A58B72"
-                                  : "#C6A15B",
-                        opacity: val === 0 ? 0 : 0.88,
-                      }}
-                      title={val > 0 ? `${val}% retained` : ""}
-                    />
-                  ))}
-                </div>
-              ))}
-              <div className="grid grid-cols-7 gap-1 pt-1 text-center text-[10px] text-muted-foreground">
-                {[1, 2, 3, 4, 5, 6, 7].map((wk) => (
-                  <span key={wk}>{wk}</span>
-                ))}
-              </div>
-            </div>
+          <CardContent className="h-[220px] pt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={metrics.weeklyCustomers}>
+                <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11} />
+                <YAxis allowDecimals={false} hide />
+                <Tooltip />
+                <Bar dataKey="count" name="New Signups" fill="#0B0B0B" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
           </CardContent>
         </Card>
 

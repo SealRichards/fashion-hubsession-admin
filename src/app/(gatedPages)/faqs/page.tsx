@@ -1,5 +1,6 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import { Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -10,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { PageHeader, StatusBadge } from "@/components/shared";
 import { useCreateFaq, useDeleteFaq, useFaqs } from "@/hooks";
 import { faqSchema, type FaqFormValues } from "@/validations/store";
 
@@ -29,7 +30,7 @@ export default function FaqsPage() {
     reset();
   };
 
-  if (isLoading) return <Loader label="Loading FAQs..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">

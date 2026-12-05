@@ -1,5 +1,6 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Edit, Eye, Plus, Trash2 } from "lucide-react";
@@ -9,7 +10,6 @@ import { CustomSelect } from "@/components/ui/custom-select";
 import {
   ConfirmDialog,
   EmptyState,
-  Loader,
   PageHeader,
   SearchFilterBar,
   StatusBadge,
@@ -48,7 +48,7 @@ export default function ProductsClient() {
     });
   }, [products, search, stockFilter]);
 
-  if (isLoading) return <Loader label="Loading product catalog..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -56,7 +56,7 @@ export default function ProductsClient() {
         title="Products"
         description="Browse, filter, and manage your Fashion Hubsession handcrafted catalog."
         breadcrumbs={[
-          { label: "Ecommerce", href: "/dashboard" },
+          { label: "Store Hone", href: "/dashboard" },
           { label: "Products" },
         ]}
         actions={

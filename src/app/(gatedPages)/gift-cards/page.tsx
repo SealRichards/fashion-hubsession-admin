@@ -1,5 +1,6 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { EmptyState, Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { EmptyState, PageHeader, StatusBadge } from "@/components/shared";
 import {
   useCreateGiftCardTier,
   useDeleteGiftCard,
@@ -46,7 +47,7 @@ export default function GiftCardsAdminPage() {
     setTierLabel("");
   };
 
-  if (isLoading) return <Loader label="Loading gift cards..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">

@@ -11,7 +11,6 @@ import {
   FileText,
   FolderTree,
   Gift,
-  HelpCircle,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -72,7 +71,6 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: "Concierge Inbox", href: "/inquiries", icon: MessageSquare },
       { label: "Journal / Blogs", href: "/blogs", icon: FileText },
-      { label: "FAQs", href: "/faqs", icon: HelpCircle },
       { label: "VIP Newsletter", href: "/newsletter", icon: Mail },
       { label: "Studio Alerts", href: "/notifications", icon: Bell },
       { label: "Audit Trail", href: "/activity-logs", icon: Activity },

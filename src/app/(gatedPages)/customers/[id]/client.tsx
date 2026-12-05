@@ -1,16 +1,17 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Loader, PageHeader, StatCard, StatusBadge } from "@/components/shared";
+import { PageHeader, StatCard, StatusBadge } from "@/components/shared";
 import { useAdminCustomers } from "@/hooks";
 import { formatCurrency, formatDate, formatShortId } from "@/utils/formatters";
 
 export default function CustomerDetailClient({ id }: { id: string }) {
   const { data: customers = [], isLoading } = useAdminCustomers();
-  if (isLoading) return <Loader label="Loading customer profile..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   const customer = customers.find((c) => c._id === id);
   if (!customer) {
@@ -35,7 +36,7 @@ export default function CustomerDetailClient({ id }: { id: string }) {
         title={`${customer.firstName} ${customer.lastName}`}
         description={customer.email}
         breadcrumbs={[
-          { label: "Ecommerce", href: "/dashboard" },
+          { label: "Store Home", href: "/dashboard" },
           { label: "Customers", href: "/customers" },
           { label: `${customer.firstName} ${customer.lastName}` },
         ]}

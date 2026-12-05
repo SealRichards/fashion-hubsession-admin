@@ -49,6 +49,18 @@ export const useCreateCategory = () => {
   });
 };
 
+export const useUpdateCategory = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: Partial<CategoryPayload> }) =>
+      categoryRequests.updateCategory(id, payload),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-categories"] });
+      toast.success("Category updated");
+    },
+  });
+};
+
 export const useDeleteCategory = () => {
   const qc = useQueryClient();
   return useMutation({

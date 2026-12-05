@@ -1,12 +1,13 @@
 "use client";
 
+import { FormPageSkeleton } from "@/components/Skeletons";
 import React, { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader, PageHeader } from "@/components/shared";
+import { PageHeader } from "@/components/shared";
 import {
   useCreateDeliveryZone,
   useDeleteDeliveryZone,
@@ -51,7 +52,7 @@ export default function AddShippingClient() {
     setStates([{ state: "", fee: 0, estimatedDays: "2-5 business days" }]);
   };
 
-  if (isLoading) return <Loader label="Loading shipping zones..." />;
+  if (isLoading) return <FormPageSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -59,7 +60,7 @@ export default function AddShippingClient() {
         title="Add Shipping Zone"
         description="Configure Nigerian state delivery rates and international DHL/FedEx shipping zones."
         breadcrumbs={[
-          { label: "Ecommerce", href: "/dashboard" },
+          { label: "Store Hone", href: "/dashboard" },
           { label: "Shipping", href: "/shipments" },
           { label: "Add Shipping" },
         ]}

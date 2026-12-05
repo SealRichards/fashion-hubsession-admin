@@ -1,5 +1,6 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
 import {
   EmptyState,
-  Loader,
   PageHeader,
   SearchFilterBar,
   StatusBadge,
@@ -49,7 +49,7 @@ export default function OrdersClient() {
     });
   }, [orders, search, statusFilter, channelFilter]);
 
-  if (isLoading) return <Loader label="Loading orders..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -57,7 +57,7 @@ export default function OrdersClient() {
         title="Orders"
         description="Manage Paystack online orders and WhatsApp concierge orders."
         breadcrumbs={[
-          { label: "Ecommerce", href: "/dashboard" },
+          { label: "Store Hone", href: "/dashboard" },
           { label: "Orders" },
         ]}
         actions={<ViewModeToggle mode={viewMode} onChange={setViewMode} />}

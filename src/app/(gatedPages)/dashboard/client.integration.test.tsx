@@ -36,7 +36,7 @@ vi.mock("@/hooks", () => ({
 describe("DashboardClient Integration", () => {
   it("renders Fashion Hubsession KPI cards and charts", () => {
     render(<DashboardClient />);
-    expect(screen.getByText("Ecommerce Dashboard")).toBeInTheDocument();
+    expect(screen.getByText("Store Hone")).toBeInTheDocument();
     expect(screen.getByText("Total Revenue")).toBeInTheDocument();
     expect(screen.getByText("Payment Conversion")).toBeInTheDocument();
     expect(screen.getByText("100.0%")).toBeInTheDocument();

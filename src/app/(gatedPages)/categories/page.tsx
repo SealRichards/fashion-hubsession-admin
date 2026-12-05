@@ -1,15 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
-import { Trash2 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { TablePageSkeleton } from "@/components/Skeletons";
+import React, { useMemo, useState } from "react";
+import { Pencil, PlusCircle, Search, Trash2, X } from "lucide-react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { PageHeader, StatusBadge } from "@/components/shared";
 import {
   useCategories,
   useCollections,
@@ -20,26 +21,32 @@ import {
   useDeleteCollection,
   useDeleteProductType,
   useProductTypes,
+  useUpdateCategory,
 } from "@/hooks";
 import { categorySchema, type CategoryFormValues } from "@/validations/store";
+import type { Category } from "@/types";
 
 export default function CategoriesPage() {
   const { data: categories = [], isLoading } = useCategories();
   const { data: collections = [], isLoading: collectionsLoading } = useCollections();
   const { data: productTypes = [], isLoading: typesLoading } = useProductTypes();
   const createCategory = useCreateCategory();
+  const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
   const createCollection = useCreateCollection();
   const deleteCollection = useDeleteCollection();
   const createProductType = useCreateProductType();
   const deleteProductType = useDeleteProductType();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [collectionName, setCollectionName] = useState("");
   const [collectionDescription, setCollectionDescription] = useState("");
   const [productTypeName, setProductTypeName] = useState("");
+  const [subQuery, setSubQuery] = useState("");
 
   const {
     register,
+    control,
     handleSubmit,
     setValue,
     watch,
@@ -47,8 +54,69 @@ export default function CategoriesPage() {
     formState: { errors },
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
-    defaultValues: { collectionId: "", categoryType: "" },
+    defaultValues: { collectionId: "", categoryType: "", subcategories: [] },
   });
+
+  const { fields, append, remove, replace } = useFieldArray({
+    control,
+    name: "subcategories",
+  });
+
+  const existingSubCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          categories.flatMap((c) =>
+            (c.subcategories ?? []).map((s) => s.subcategoryName),
+          ),
+        ),
+      ),
+    [categories],
+  );
+
+  const suggestions = useMemo(() => {
+    if (!subQuery.trim()) return [];
+    const currentSubs = fields.map((f) => f.subcategoryName.toLowerCase());
+    return existingSubCategories
+      .filter((s) => s.toLowerCase().includes(subQuery.toLowerCase()))
+      .filter((s) => !currentSubs.includes(s.toLowerCase()));
+  }, [subQuery, existingSubCategories, fields]);
+
+  const handleAddSub = (name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const exists = fields.some(
+      (f) => f.subcategoryName.toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (!exists) {
+      append({ subcategoryName: trimmed });
+    }
+    setSubQuery("");
+  };
+
+  const handleEditCategory = (cat: Category) => {
+    setEditingCategory(cat);
+    const matchedCol = collections.find(
+      (col) =>
+        col._id === cat.collectionRef ||
+        col.name.toLowerCase() === (cat.collectionName || "").toLowerCase() ||
+        col.slug === cat.categoryType,
+    );
+    setValue("categoryName", cat.categoryName);
+    setValue("collectionId", matchedCol?._id || cat.collectionRef || "");
+    setValue("categoryType", cat.categoryType || "");
+    replace(
+      (cat.subcategories ?? []).map((s) => ({
+        subcategoryName: s.subcategoryName,
+      })),
+    );
+  };
+
+  const cancelEdit = () => {
+    setEditingCategory(null);
+    reset({ categoryName: "", collectionId: "", categoryType: "", subcategories: [] });
+    setSubQuery("");
+  };
 
   const onCreateCollection = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,27 +137,32 @@ export default function CategoriesPage() {
   };
 
   const onSubmit = async (values: CategoryFormValues) => {
-    const subcategories = (values.subcategoriesText || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((subcategoryName) => ({ subcategoryName }));
+    const subcategories = (values.subcategories ?? []).map((s) => ({
+      subcategoryName: s.subcategoryName.trim(),
+    }));
 
     const matchedCollection = collections.find((c) => c._id === values.collectionId);
-
-    await createCategory.mutateAsync({
+    const payload = {
       categoryName: values.categoryName,
       collectionId: values.collectionId,
       collectionName: matchedCollection?.name || "",
       categoryType: matchedCollection?.slug || "general",
       description: values.description,
       subcategories,
-    });
-    reset();
+    };
+
+    if (editingCategory) {
+      await updateCategory.mutateAsync({ id: editingCategory._id, payload });
+      setEditingCategory(null);
+    } else {
+      await createCategory.mutateAsync(payload);
+    }
+    reset({ categoryName: "", collectionId: "", categoryType: "", subcategories: [] });
+    setSubQuery("");
   };
 
   if (isLoading || collectionsLoading || typesLoading)
-    return <Loader label="Loading collections, product types & categories..." />;
+    return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -237,8 +310,13 @@ export default function CategoriesPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
-          <CardHeader>
-            <CardTitle>Add Category</CardTitle>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>{editingCategory ? "Edit Category" : "Add Category"}</CardTitle>
+            {editingCategory && (
+              <Button type="button" size="sm" variant="ghost" onClick={cancelEdit}>
+                Cancel
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -265,20 +343,87 @@ export default function CategoriesPage() {
                   <p className="text-xs text-destructive">{errors.collectionId.message}</p>
                 )}
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="subcategoriesText">Subcategories (comma-separated)</Label>
-                <Input
-                  id="subcategoriesText"
-                  placeholder="Aso-Oke Bags, Leather Bags, Velvet Bags"
-                  {...register("subcategoriesText")}
-                />
+              <div className="space-y-2.5">
+                <Label>Sub-Categories</Label>
+                <div className="relative">
+                  <div className="relative flex items-center">
+                    <Input
+                      placeholder="Type sub-category and press Enter..."
+                      value={subQuery}
+                      onChange={(e) => setSubQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddSub(subQuery);
+                        }
+                      }}
+                      className="pr-11"
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      className="absolute right-1 h-8 w-8 text-brand-black hover:bg-muted"
+                      onClick={() => handleAddSub(subQuery)}
+                      aria-label="Add sub-category"
+                    >
+                      <PlusCircle className="h-5 w-5" />
+                    </Button>
+                  </div>
+
+                  {suggestions.length > 0 && (
+                    <div className="absolute z-20 mt-1 w-full rounded-lg border bg-card shadow-lg">
+                      <ul className="py-1">
+                        {suggestions.map((s) => (
+                          <li
+                            key={s}
+                            onClick={() => handleAddSub(s)}
+                            className="flex cursor-pointer items-center px-3 py-2 text-sm hover:bg-muted"
+                          >
+                            <Search className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                            {s}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                {fields.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {fields.map((field, index) => (
+                      <span
+                        key={field.id}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-brand-gold/40 bg-brand-gold/10 px-3 py-1 text-xs font-medium text-foreground"
+                      >
+                        <span>{field.subcategoryName}</span>
+                        <button
+                          type="button"
+                          onClick={() => remove(index)}
+                          aria-label={`Remove ${field.subcategoryName}`}
+                          className="rounded-full p-0.5 hover:bg-brand-gold/25"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               <Button
                 type="submit"
                 className="w-full"
-                disabled={createCategory.isPending || collections.length === 0}
+                disabled={
+                  createCategory.isPending ||
+                  updateCategory.isPending ||
+                  collections.length === 0
+                }
               >
-                {createCategory.isPending ? "Saving..." : "Create Category"}
+                {createCategory.isPending || updateCategory.isPending
+                  ? "Saving..."
+                  : editingCategory
+                    ? "Update Category"
+                    : "Create Category"}
               </Button>
             </form>
           </CardContent>
@@ -292,31 +437,58 @@ export default function CategoriesPage() {
             {categories.map((cat) => (
               <div
                 key={cat._id}
-                className="flex items-start justify-between rounded-lg border p-3.5"
+                className="flex items-start justify-between gap-4 rounded-xl border p-4"
               >
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h4 className="font-semibold">{cat.categoryName}</h4>
                     <StatusBadge status={cat.collectionName || cat.categoryType} />
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {(cat.subcategories ?? []).map((s) => s.subcategoryName).join(" · ") ||
-                      "No subcategories"}
-                  </p>
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Sub-Categories ({(cat.subcategories ?? []).length})
+                    </p>
+                    {(cat.subcategories ?? []).length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {(cat.subcategories ?? []).map((sub, idx) => (
+                          <span
+                            key={sub._id || `${cat._id}-sub-${idx}`}
+                            className="inline-flex items-center rounded-full border border-brand-gold/30 bg-brand-gold/10 px-2.5 py-0.5 text-xs font-medium text-foreground"
+                          >
+                            {sub.subcategoryName}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No subcategories</p>
+                    )}
+                  </div>
                 </div>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  disabled={deletingId === cat._id}
-                  onClick={async () => {
-                    setDeletingId(cat._id);
-                    await deleteCategory.mutateAsync(cat._id);
-                    setDeletingId(null);
-                  }}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => handleEditCategory(cat)}
+                    title="Edit category"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={deletingId === cat._id}
+                    onClick={async () => {
+                      setDeletingId(cat._id);
+                      await deleteCategory.mutateAsync(cat._id);
+                      setDeletingId(null);
+                    }}
+                    title="Delete category"
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
               </div>
             ))}
           </CardContent>

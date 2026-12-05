@@ -1,5 +1,6 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useMemo, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -10,7 +11,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { FileUploadField } from "@/components/ui/file-upload-field";
 import {
   EmptyState,
-  Loader,
   PageHeader,
   SearchFilterBar,
   StatusBadge,
@@ -106,7 +106,7 @@ export default function AdminBlogsPage() {
     );
   }, [blogs, search]);
 
-  if (isLoading) return <Loader label="Loading blog articles..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">

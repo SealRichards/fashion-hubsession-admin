@@ -147,7 +147,7 @@ export function ProductForm({ initialProduct }: ProductFormProps) {
         title={isEdit ? `Edit ${initialProduct?.productName}` : "Add Product"}
         description="Build a polished Fashion Hubsession product record with pricing, materials, media, and stock data."
         breadcrumbs={[
-          { label: "Ecommerce", href: "/dashboard" },
+          { label: "Store Hone", href: "/dashboard" },
           { label: "Products", href: "/products" },
           { label: isEdit ? "Edit Product" : "Add Product" },
         ]}

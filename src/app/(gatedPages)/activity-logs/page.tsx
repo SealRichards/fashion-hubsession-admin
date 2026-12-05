@@ -1,15 +1,16 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import { Card } from "@/components/ui/card";
-import { EmptyState, Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { EmptyState, PageHeader, StatusBadge } from "@/components/shared";
 import { useActivityLogs } from "@/hooks";
 import { formatDateTime } from "@/utils/formatters";
 
 export default function ActivityLogsPage() {
   const { data: logs = [], isLoading } = useActivityLogs();
 
-  if (isLoading) return <Loader label="Loading audit activity logs..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">

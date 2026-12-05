@@ -1,5 +1,6 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import { Send, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
@@ -11,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { PageHeader, StatusBadge } from "@/components/shared";
 import {
   useCreateNewsletterTemplate,
   useDeleteNewsletterSubscriber,
@@ -42,7 +43,7 @@ export default function NewsletterPage() {
     reset();
   };
 
-  if (loadingSubs || loadingTpls) return <Loader label="Loading newsletter console..." />;
+  if (loadingSubs || loadingTpls) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">

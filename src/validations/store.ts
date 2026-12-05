@@ -5,7 +5,10 @@ export const categorySchema = z.object({
   collectionId: z.string().min(1, "Collection is required"),
   categoryType: z.string().optional().default(""),
   description: z.string().optional().default(""),
-  subcategoriesText: z.string().optional().default(""),
+  subcategories: z
+    .array(z.object({ subcategoryName: z.string().min(1) }))
+    .optional()
+    .default([]),
 });
 
 export type CategoryFormValues = z.infer<typeof categorySchema>;

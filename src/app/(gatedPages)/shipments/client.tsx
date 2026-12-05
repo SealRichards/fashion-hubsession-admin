@@ -1,12 +1,12 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   EmptyState,
-  Loader,
   PageHeader,
   SearchFilterBar,
   StatusBadge,
@@ -28,7 +28,7 @@ export default function ShipmentsClient() {
     );
   }, [orders, search]);
 
-  if (isLoading) return <Loader label="Loading shipments..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">
@@ -36,7 +36,7 @@ export default function ShipmentsClient() {
         title="Shipments"
         description="Track dispatch status, courier tracking numbers, and delivery destinations."
         breadcrumbs={[
-          { label: "Ecommerce", href: "/dashboard" },
+          { label: "Store Hone", href: "/dashboard" },
           { label: "Shipments" },
         ]}
         actions={

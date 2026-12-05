@@ -1,11 +1,12 @@
 "use client";
 
+import { TablePageSkeleton } from "@/components/Skeletons";
 import React from "react";
 import { Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CustomSelect } from "@/components/ui/custom-select";
-import { EmptyState, Loader, PageHeader, StatusBadge } from "@/components/shared";
+import { EmptyState, PageHeader, StatusBadge } from "@/components/shared";
 import { useDeleteInquiry, useInquiries, useUpdateInquiry } from "@/hooks";
 import { formatDateTime } from "@/utils/formatters";
 import type { InquiryStatus } from "@/types";
@@ -23,7 +24,7 @@ export default function InquiriesPage() {
   const updateInquiry = useUpdateInquiry();
   const deleteInquiry = useDeleteInquiry();
 
-  if (isLoading) return <Loader label="Loading customer inquiries..." />;
+  if (isLoading) return <TablePageSkeleton />;
 
   return (
     <div className="space-y-6">

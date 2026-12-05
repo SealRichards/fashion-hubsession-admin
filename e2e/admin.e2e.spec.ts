@@ -5,7 +5,9 @@ test.describe("Fashion Hubsession Admin E2E", () => {
     page,
   }) => {
     await page.goto("/login");
-    await expect(page.getByText(/Fashion Hubsession/i)).toBeVisible();
+    await expect(
+      page.getByText("Fashion Hubsession", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByLabel("Email Address")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
   });

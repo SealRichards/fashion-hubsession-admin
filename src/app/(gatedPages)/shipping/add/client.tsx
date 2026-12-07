@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Clock, Globe2, MapPin, Plus, Trash2 } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Clock, Globe2, MapPin, Plus, Trash2, X } from "lucide-react";
 import { FormPageSkeleton } from "@/components/Skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { CustomSelect } from "@/components/ui/custom-select";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState, PageHeader, StatCard } from "@/components/shared";
@@ -19,19 +20,94 @@ import {
   useCreateDeliveryZone,
   useDeleteDeliveryZone,
   useDeliveryZones,
+  useUpdateDeliveryZone,
 } from "@/hooks";
 import { formatCurrency } from "@/utils/formatters";
-import type { DeliveryStateFee } from "@/types";
+import type { DeliveryFeeZone, DeliveryStateFee } from "@/types";
+
+const NEW_COUNTRY_OPTION = "__new__";
+
+function normalizeKey(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function toTitleCase(value: string): string {
+  return value
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
+}
+
+function mergeStates(
+  existing: DeliveryStateFee[],
+  incoming: DeliveryStateFee[],
+): DeliveryStateFee[] {
+  const map = new Map<string, DeliveryStateFee>();
+  for (const item of [...existing, ...incoming]) {
+    const key = normalizeKey(item.state);
+    if (!key) continue;
+    map.set(key, {
+      state: key,
+      fee: Math.max(0, Number(item.fee) || 0),
+      estimatedDays: item.estimatedDays?.trim() || "2-5 business days",
+    });
+  }
+  return Array.from(map.values());
+}
 
 export default function AddShippingClient() {
-  const { data: zones = [], isLoading } = useDeliveryZones();
+  const { data: rawZones = [], isLoading } = useDeliveryZones();
   const createZone = useCreateDeliveryZone();
+  const updateZone = useUpdateDeliveryZone();
   const deleteZone = useDeleteDeliveryZone();
 
-  const [country, setCountry] = useState("nigeria");
+  const zones = useMemo<DeliveryFeeZone[]>(() => {
+    const byCountry = new Map<string, DeliveryFeeZone>();
+    for (const zone of rawZones) {
+      const key = normalizeKey(zone.country);
+      if (!key) continue;
+      const existing = byCountry.get(key);
+      if (!existing) {
+        byCountry.set(key, {
+          ...zone,
+          country: key,
+          states: mergeStates([], zone.states || []),
+        });
+      } else {
+        existing.states = mergeStates(existing.states, zone.states || []);
+      }
+    }
+    return Array.from(byCountry.values());
+  }, [rawZones]);
+
+  const [selectedCountryOption, setSelectedCountryOption] =
+    useState<string>(NEW_COUNTRY_OPTION);
+  const [newCountry, setNewCountry] = useState("");
   const [states, setStates] = useState<DeliveryStateFee[]>([
-    { state: "lagos island", fee: 4000, estimatedDays: "1-2 business days" },
+    { state: "", fee: 4000, estimatedDays: "2-5 business days" },
   ]);
+
+  useEffect(() => {
+    if (
+      selectedCountryOption !== NEW_COUNTRY_OPTION &&
+      !zones.some((z) => z.country === selectedCountryOption)
+    ) {
+      setSelectedCountryOption(
+        zones[0] ? zones[0].country : NEW_COUNTRY_OPTION,
+      );
+    }
+  }, [zones, selectedCountryOption]);
+
+  const resolvedCountry =
+    selectedCountryOption === NEW_COUNTRY_OPTION
+      ? normalizeKey(newCountry)
+      : selectedCountryOption;
+
+  const matchedExistingZone = useMemo(
+    () => zones.find((z) => z.country === resolvedCountry),
+    [zones, resolvedCountry],
+  );
 
   const metrics = useMemo(() => {
     const allFees = zones.flatMap((z) => z.states.map((s) => Number(s.fee || 0)));
@@ -63,11 +139,54 @@ export default function AddShippingClient() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = states.filter((s) => s.state.trim() !== "");
-    if (!country.trim() || cleaned.length === 0) return;
-    await createZone.mutateAsync({ country: country.trim(), states: cleaned });
-    setCountry("");
+    if (!resolvedCountry || cleaned.length === 0) return;
+
+    if (matchedExistingZone) {
+      const combinedStates = mergeStates(matchedExistingZone.states, cleaned);
+      await updateZone.mutateAsync({
+        id: matchedExistingZone._id,
+        payload: { country: matchedExistingZone.country, states: combinedStates },
+      });
+    } else {
+      await createZone.mutateAsync({ country: resolvedCountry, states: cleaned });
+      setSelectedCountryOption(resolvedCountry);
+      setNewCountry("");
+    }
+
     setStates([{ state: "", fee: 0, estimatedDays: "2-5 business days" }]);
   };
+
+  const handleRemoveExistingState = async (
+    zone: DeliveryFeeZone,
+    stateToRemove: string,
+  ) => {
+    const remaining = zone.states.filter(
+      (s) => normalizeKey(s.state) !== normalizeKey(stateToRemove),
+    );
+    if (remaining.length === 0) {
+      await deleteZone.mutateAsync(zone._id);
+      return;
+    }
+    await updateZone.mutateAsync({
+      id: zone._id,
+      payload: { country: zone.country, states: remaining },
+    });
+  };
+
+  const countrySelectOptions = useMemo(
+    () => [
+      ...zones.map((z) => ({
+        value: z.country,
+        label: `${toTitleCase(z.country)} (${z.states.length} ${
+          z.states.length === 1 ? "region" : "regions"
+        })`,
+      })),
+      { value: NEW_COUNTRY_OPTION, label: "+ Add a new country" },
+    ],
+    [zones],
+  );
+
+  const isSaving = createZone.isPending || updateZone.isPending;
 
   if (isLoading) return <FormPageSkeleton />;
 
@@ -95,24 +214,48 @@ export default function AddShippingClient() {
           <CardHeader className="border-b pb-4">
             <CardTitle className="flex items-center gap-2 text-base">
               <Globe2 className="h-4 w-4 text-brand-gold" />
-              Create Delivery Fee Zone
+              {matchedExistingZone
+                ? `Add State to ${toTitleCase(matchedExistingZone.country)}`
+                : "Create Delivery Fee Zone"}
             </CardTitle>
             <CardDescription>
-              Rates are stored in NGN (₦) and applied automatically at storefront checkout.
+              Select an existing country to add more states, or add a new country. Rates are stored in NGN (₦).
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-5">
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="country">Country</Label>
-                <Input
-                  id="country"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  placeholder="e.g. Nigeria, United Kingdom"
-                  required
-                />
-              </div>
+              {zones.length > 0 ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="country-select">Country</Label>
+                  <CustomSelect
+                    id="country-select"
+                    value={selectedCountryOption}
+                    onValueChange={(val) => {
+                      setSelectedCountryOption(val);
+                      if (val !== NEW_COUNTRY_OPTION) {
+                        setNewCountry("");
+                      }
+                    }}
+                    options={countrySelectOptions}
+                    placeholder="Select country or add new"
+                  />
+                </div>
+              ) : null}
+
+              {selectedCountryOption === NEW_COUNTRY_OPTION || zones.length === 0 ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="country">
+                    {zones.length > 0 ? "New Country Name" : "Country"}
+                  </Label>
+                  <Input
+                    id="country"
+                    value={newCountry}
+                    onChange={(e) => setNewCountry(e.target.value)}
+                    placeholder="e.g. Nigeria, United Kingdom"
+                    required
+                  />
+                </div>
+              ) : null}
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -134,13 +277,16 @@ export default function AddShippingClient() {
                         placeholder="State (e.g. Lagos)"
                         value={row.state}
                         onChange={(e) => updateRow(idx, { state: e.target.value })}
+                        required
                       />
                       <Input
                         className="col-span-3 bg-background"
                         type="number"
+                        min={0}
                         placeholder="Fee (₦)"
                         value={row.fee}
                         onChange={(e) => updateRow(idx, { fee: Number(e.target.value) })}
+                        required
                       />
                       <Input
                         className="col-span-3 bg-background"
@@ -165,8 +311,12 @@ export default function AddShippingClient() {
                 </div>
               </div>
 
-              <Button type="submit" className="w-full" disabled={createZone.isPending}>
-                {createZone.isPending ? "Saving Zone..." : "Save Delivery Zone"}
+              <Button type="submit" className="w-full" disabled={isSaving}>
+                {isSaving
+                  ? "Saving Zone..."
+                  : matchedExistingZone
+                    ? `Add State(s) to ${toTitleCase(matchedExistingZone.country)}`
+                    : "Save Delivery Zone"}
               </Button>
             </form>
           </CardContent>
@@ -204,14 +354,32 @@ export default function AddShippingClient() {
                         {zone.states.length === 1 ? "region" : "regions"}
                       </Badge>
                     </div>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => deleteZone.mutate(zone._id)}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => {
+                          setSelectedCountryOption(zone.country);
+                          setNewCountry("");
+                          setStates([
+                            { state: "", fee: 4000, estimatedDays: "2-5 business days" },
+                          ]);
+                        }}
+                      >
+                        <Plus className="mr-1 h-3 w-3" />
+                        Add State
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => deleteZone.mutate(zone._id)}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
@@ -231,9 +399,19 @@ export default function AddShippingClient() {
                             </p>
                           ) : null}
                         </div>
-                        <span className="shrink-0 font-semibold text-foreground">
-                          {formatCurrency(st.fee)}
-                        </span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="font-semibold text-foreground">
+                            {formatCurrency(st.fee)}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${st.state}`}
+                            onClick={() => handleRemoveExistingState(zone, st.state)}
+                            className="rounded p-0.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>

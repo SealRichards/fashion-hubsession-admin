@@ -48,7 +48,10 @@ export default function CustomerDetailClient({ id }: { id: string }) {
   }
 
   const orders = customer.orders ?? [];
-  const totalSpent = orders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
+  const totalSpent = orders.reduce(
+    (sum, o) => sum + Number(o.amount || 0) + Number(o.giftCardAmount || 0),
+    0,
+  );
   const averageOrderValue = orders.length > 0 ? totalSpent / orders.length : 0;
   const completedOrders = orders.filter(
     (o) => o.paymentStatus === "completed" || o.status === "Delivered",

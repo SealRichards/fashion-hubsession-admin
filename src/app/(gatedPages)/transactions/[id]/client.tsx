@@ -115,7 +115,10 @@ export default function TransactionDetailClient({ id }: { id: string }) {
               <div className="flex justify-between border-t pt-3 text-base font-bold">
                 <span>Total Charged</span>
                 <span className="font-serif text-xl text-brand-gold">
-                  {formatCurrency(order.amount, order.currency)}
+                  {formatCurrency(
+                    Number(order.amount || 0) + Number(order.giftCardAmount || 0),
+                    order.currency,
+                  )}
                 </span>
               </div>
             </div>

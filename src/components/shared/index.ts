@@ -7,4 +7,5 @@ export * from "./EmptyState";
 export * from "./ConfirmDialog";
 export * from "./Loader";
 export * from "./ErrorView";
+export * from "./InfoPopover";
 

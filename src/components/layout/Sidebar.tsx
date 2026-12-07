@@ -196,9 +196,19 @@ export function Sidebar({ user }: { user: AdminUser }) {
             isCollapsed && !isMobile && "justify-center",
           )}
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-black text-xs font-semibold text-brand-gold">
-            {user.firstName?.[0]}
-            {user.lastName?.[0]}
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-black text-xs font-semibold text-brand-gold">
+            {user.avatar?.url ? (
+              <img
+                src={user.avatar.url}
+                alt={`${user.firstName} ${user.lastName}`}
+                className="h-full w-full object-cover object-top"
+              />
+            ) : (
+              <>
+                {user.firstName?.[0]}
+                {user.lastName?.[0]}
+              </>
+            )}
           </div>
           {(!isCollapsed || isMobile) && (
             <>

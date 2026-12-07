@@ -15,7 +15,7 @@ import {
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { StatCard, PageHeader } from "@/components/shared";
+import { StatCard, PageHeader, InfoPopover } from "@/components/shared";
 import { DashboardSkeleton } from "@/components/Skeletons";
 import { useAdminCustomers, useAdminOrders, useAdminProducts } from "@/hooks";
 import { formatCurrency } from "@/utils/formatters";
@@ -29,9 +29,22 @@ export default function DashboardClient() {
   const { data: products = [], isLoading: loadingProducts } = useAdminProducts();
 
   const metrics = useMemo(() => {
-    const totalRevenue = orders
-      .filter((o) => o.paymentStatus === "completed" || o.status !== "Cancelled")
-      .reduce((acc, o) => acc + Number(o.amount || 0), 0);
+    const getOrderTotal = (o: (typeof orders)[number]) =>
+      Number(o.amount || 0) + Number(o.giftCardAmount || 0);
+
+    const activeOrPaidOrders = orders.filter(
+      (o) => o.paymentStatus === "completed" || o.status !== "Cancelled",
+    );
+
+    const totalRevenue = activeOrPaidOrders.reduce(
+      (acc, o) => acc + getOrderTotal(o),
+      0,
+    );
+
+    const giftCardRevenue = activeOrPaidOrders.reduce(
+      (acc, o) => acc + Number(o.giftCardAmount || 0),
+      0,
+    );
 
     const paidOrders = orders.filter((o) => o.paymentStatus === "completed").length;
     const conversionRate =
@@ -73,15 +86,27 @@ export default function DashboardClient() {
       const monthOrders = orders.filter(
         (o) => new Date(o.createdAt).getMonth() === idx,
       );
-      const rev = monthOrders.reduce((s, o) => s + Number(o.amount || 0), 0);
+      const rev = monthOrders
+        .filter((o) => o.paymentStatus === "completed" || o.status !== "Cancelled")
+        .reduce((s, o) => s + getOrderTotal(o), 0);
       return { month, revenue: rev, orders: monthOrders.length };
     });
 
     const onlineCount = orders.filter((o) => o.orderChannel === "online").length;
     const whatsappCount = orders.filter((o) => o.orderChannel === "whatsapp").length;
+    const giftCardCount = orders.filter(
+      (o) => o.paymentMethod === "gift_card" || Number(o.giftCardAmount || 0) > 0,
+    ).length;
+    const paystackCount = orders.filter(
+      (o) =>
+        o.paymentMethod === "paystack" ||
+        o.paymentMethod === "gift_card_and_paystack" ||
+        (o.orderChannel === "online" && o.paymentMethod !== "gift_card"),
+    ).length;
 
     return {
       totalRevenue,
+      giftCardRevenue,
       paidOrders,
       conversionRate,
       totalOrders: orders.length,
@@ -94,6 +119,8 @@ export default function DashboardClient() {
       monthlyRevenue,
       onlineCount,
       whatsappCount,
+      giftCardCount,
+      paystackCount,
       totalProducts: products.length,
     };
   }, [orders, customers, products]);
@@ -127,30 +154,35 @@ export default function DashboardClient() {
           value={formatCurrency(metrics.totalRevenue)}
           delta={`${metrics.paidOrders} paid`}
           trend="up"
+          info="Total value of non-cancelled and completed orders, including Paystack, WhatsApp, and Gift Card redemptions."
         />
         <StatCard
           label="Payment Conversion"
           value={`${metrics.conversionRate}%`}
           delta={`${metrics.paidOrders}/${metrics.totalOrders || 0}`}
           trend="up"
+          info="Percentage of total orders whose payment status is completed (via Paystack or Gift Card)."
         />
         <StatCard
           label="Total Orders"
           value={metrics.totalOrders}
           delta={`${metrics.onlineCount} online`}
           trend="up"
+          info="Total number of orders placed across online checkout and WhatsApp concierge."
         />
         <StatCard
           label="Active Customers"
           value={metrics.activeCustomers}
           delta={`of ${customers.length} total`}
           trend="up"
+          info="Registered customer accounts with verified email addresses."
         />
         <StatCard
           label="New Customers (30d)"
           value={metrics.newCustomers}
           delta="last 30 days"
           trend="up"
+          info="New customer accounts created in the last 30 days."
         />
       </div>
 
@@ -159,17 +191,30 @@ export default function DashboardClient() {
         <Card className="lg:col-span-8">
           <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Sales Revenue</p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs font-medium text-muted-foreground">Sales Revenue</p>
+                <InfoPopover
+                  title="Sales Revenue"
+                  align="left"
+                  content="Monthly revenue from completed and active orders, including Paystack payments, WhatsApp orders, and Gift Card redemptions."
+                />
+              </div>
               <CardTitle className="mt-1 text-2xl font-bold">
                 {formatCurrency(metrics.totalRevenue)}
               </CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
                 Live revenue across all 12 months
+                {metrics.giftCardRevenue > 0
+                  ? ` (includes ${formatCurrency(metrics.giftCardRevenue)} via Gift Cards)`
+                  : ""}
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5 text-[11px]">
               <span className="rounded-md border px-2 py-1 text-muted-foreground">
-                Paystack: <strong className="text-foreground">{metrics.onlineCount}</strong>
+                Paystack: <strong className="text-foreground">{metrics.paystackCount}</strong>
+              </span>
+              <span className="rounded-md border px-2 py-1 text-muted-foreground">
+                Gift Card: <strong className="text-foreground">{metrics.giftCardCount}</strong>
               </span>
               <span className="rounded-md border px-2 py-1 text-muted-foreground">
                 WhatsApp: <strong className="text-foreground">{metrics.whatsappCount}</strong>
@@ -214,7 +259,14 @@ export default function DashboardClient() {
         <Card className="lg:col-span-4">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Total Customers</p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs font-medium text-muted-foreground">Total Customers</p>
+                <InfoPopover
+                  title="Total Customers"
+                  align="left"
+                  content="Total registered clients and order channel breakdown across Paystack, Gift Card, and WhatsApp."
+                />
+              </div>
               <CardTitle className="mt-1 text-2xl font-bold">{customers.length}</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
                 {metrics.newCustomers} joined in last 30 days
@@ -228,7 +280,11 @@ export default function DashboardClient() {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Online Paystack</span>
-                <span className="font-semibold">{metrics.onlineCount}</span>
+                <span className="font-semibold">{metrics.paystackCount}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Gift Card Orders</span>
+                <span className="font-semibold">{metrics.giftCardCount}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">WhatsApp Concierge</span>
@@ -269,7 +325,14 @@ export default function DashboardClient() {
         <Card className="lg:col-span-5">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Customer Retention</p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs font-medium text-muted-foreground">Customer Retention</p>
+                <InfoPopover
+                  title="Customer Retention"
+                  align="left"
+                  content="Share of ordering clients who have placed more than one order, paired with 7-day signup activity."
+                />
+              </div>
               <CardTitle className="mt-1 text-2xl font-bold">{metrics.retentionRate}%</CardTitle>
               <p className="mt-1 text-xs text-muted-foreground">
                 {metrics.repeatUsers} repeat of {metrics.orderingUsers} ordering clients
@@ -294,7 +357,14 @@ export default function DashboardClient() {
         <Card className="lg:col-span-7">
           <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
             <div>
-              <p className="text-xs font-medium text-muted-foreground">Monthly Order Volume</p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs font-medium text-muted-foreground">Monthly Order Volume</p>
+                <InfoPopover
+                  title="Monthly Order Volume"
+                  align="left"
+                  content="Order count trend per month across all collections and payment methods."
+                />
+              </div>
               <CardTitle className="mt-1 text-2xl font-bold">
                 {metrics.totalOrders} Orders
               </CardTitle>

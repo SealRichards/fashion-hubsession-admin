@@ -10,7 +10,13 @@ export type OrderStatus =
   | "Cancelled";
 
 export type PaymentStatus = "pending" | "completed" | "failed" | "refunded";
-export type PaymentMethod = "paystack" | "whatsapp" | "bank_transfer" | "manual";
+export type PaymentMethod =
+  | "paystack"
+  | "gift_card"
+  | "gift_card_and_paystack"
+  | "whatsapp"
+  | "bank_transfer"
+  | "manual";
 export type OrderChannel = "online" | "whatsapp";
 
 export type OrderItem = {
@@ -48,6 +54,8 @@ export type Order = MongoEntity & {
   deliveryFee: number;
   discountCode: string;
   discountAmount: number;
+  giftCardCode?: string;
+  giftCardAmount?: number;
   amount: number;
   paidAmount: number;
   customerName: string;

@@ -224,7 +224,7 @@ export default function OrdersClient() {
                       </div>
                     </td>
                     <td className="px-4 py-3.5 font-semibold">
-                      {formatCurrency(order.amount, order.currency)}
+                      {formatCurrency(Number(order.amount || 0) + Number(order.giftCardAmount || 0), order.currency)}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-muted-foreground">
                       {formatDate(order.createdAt)}
@@ -385,7 +385,7 @@ export default function OrdersClient() {
                           Order Total
                         </p>
                         <p className="font-serif text-lg font-bold text-brand-gold">
-                          {formatCurrency(order.amount, order.currency)}
+                          {formatCurrency(Number(order.amount || 0) + Number(order.giftCardAmount || 0), order.currency)}
                         </p>
                       </div>
                       <StatusBadge status={order.paymentStatus} />
@@ -475,7 +475,7 @@ export default function OrdersClient() {
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Order Amount</span>
                   <span className="font-bold text-foreground">
-                    {formatCurrency(cancelTarget.amount, cancelTarget.currency)}
+                    {formatCurrency(Number(cancelTarget.amount || 0) + Number(cancelTarget.giftCardAmount || 0), cancelTarget.currency)}
                   </span>
                 </div>
                 <div className="mt-1 flex items-center justify-between">

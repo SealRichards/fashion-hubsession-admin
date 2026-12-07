@@ -1,16 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
   Mail,
   Package,
+  RefreshCw,
   Truck,
   UserCheck,
+  XCircle,
 } from "lucide-react";
+import { toast } from "sonner";
 import { TablePageSkeleton } from "@/components/Skeletons";
 import {
   Card,
@@ -22,14 +26,35 @@ import {
 import { Button } from "@/components/ui/button";
 import { PageHeader, StatusBadge } from "@/components/shared";
 import { useOrderDetail, useUpdateOrderStatus } from "@/hooks";
+import { paymentRequests } from "@/lib/requests/payments";
 import { formatCurrency, formatDateTime, formatShortId } from "@/utils/formatters";
 
 export default function TransactionDetailClient({ id }: { id: string }) {
+  const queryClient = useQueryClient();
   const { data: order, isLoading } = useOrderDetail(id);
   const updateOrder = useUpdateOrderStatus();
+  const [verifyingPaystack, setVerifyingPaystack] = useState(false);
 
   if (isLoading) return <TablePageSkeleton />;
   if (!order) return null;
+
+  const gatewayRef = order.paystackReference || order.transactionRef || "";
+
+  const handleVerifyPaystack = async () => {
+    if (!gatewayRef) return;
+    try {
+      setVerifyingPaystack(true);
+      await paymentRequests.verifyPaystack(gatewayRef);
+      toast.success("Paystack transaction verified");
+      queryClient.invalidateQueries({ queryKey: ["fh-admin-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["fh-admin-order", id] });
+    } catch {
+      queryClient.invalidateQueries({ queryKey: ["fh-admin-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["fh-admin-order", id] });
+    } finally {
+      setVerifyingPaystack(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -167,8 +192,45 @@ export default function TransactionDetailClient({ id }: { id: string }) {
               </div>
             </div>
 
+            <div className="rounded-xl border bg-muted/20 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Amount Settled
+                </span>
+                <span className="font-semibold text-foreground">
+                  {formatCurrency(order.paidAmount || 0, order.currency)}
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Order Status
+                </span>
+                <StatusBadge status={order.status} />
+              </div>
+            </div>
+
             <div className="flex flex-wrap gap-2 border-t pt-3">
-              {order.paymentStatus !== "completed" ? (
+              {gatewayRef &&
+              order.paymentStatus !== "completed" &&
+              order.paymentMethod.includes("paystack") ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={verifyingPaystack}
+                  onClick={handleVerifyPaystack}
+                  className="gap-1.5"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 text-brand-gold ${
+                      verifyingPaystack ? "animate-spin" : ""
+                    }`}
+                  />
+                  {verifyingPaystack ? "Verifying..." : "Verify with Paystack"}
+                </Button>
+              ) : null}
+              {order.paymentStatus !== "completed" &&
+              order.status !== "Cancelled" ? (
                 <Button
                   type="button"
                   size="sm"
@@ -184,6 +246,24 @@ export default function TransactionDetailClient({ id }: { id: string }) {
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {updateOrder.isPending ? "Confirming..." : "Mark as Confirmed"}
+                </Button>
+              ) : null}
+              {order.paymentStatus === "pending" ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={updateOrder.isPending}
+                  onClick={() =>
+                    updateOrder.mutate({
+                      id: order._id,
+                      paymentStatus: "failed",
+                    })
+                  }
+                  className="gap-1.5"
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  {updateOrder.isPending ? "Updating..." : "Mark as Rejected"}
                 </Button>
               ) : null}
               <Button asChild size="sm" variant="outline">

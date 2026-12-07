@@ -2,9 +2,14 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCheck, Menu, PanelLeft, Search, Settings } from "lucide-react";
+import { Bell, CheckCheck, Menu, PanelLeft, Search, Settings, Trash2 } from "lucide-react";
 import { useSidebar } from "@/context/sidebar-context";
-import { useMarkAllNotificationsRead, useNotifications } from "@/hooks";
+import {
+  useDeleteAllNotifications,
+  useDeleteNotification,
+  useMarkAllNotificationsRead,
+  useNotifications,
+} from "@/hooks";
 import { getGreeting } from "@/utils/getGreeting";
 import { formatDate } from "@/utils/formatters";
 import type { AdminUser } from "@/types";
@@ -13,6 +18,8 @@ export function Navbar({ user }: { user: AdminUser }) {
   const { isCollapsed, isMobile, setMobileOpen, toggleCollapse } = useSidebar();
   const { data: notifications = [] } = useNotifications();
   const markAllRead = useMarkAllNotificationsRead();
+  const deleteNotification = useDeleteNotification();
+  const deleteAllNotifications = useDeleteAllNotifications();
   const [notifOpen, setNotifOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -96,17 +103,30 @@ export function Navbar({ user }: { user: AdminUser }) {
                     {unreadCount} unread alert{unreadCount === 1 ? "" : "s"}
                   </p>
                 </div>
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => markAllRead.mutate()}
-                    disabled={markAllRead.isPending}
-                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-brand-gold hover:bg-muted"
-                  >
-                    <CheckCheck className="h-3.5 w-3.5" />
-                    Mark read
-                  </button>
-                )}
+                <div className="flex items-center gap-1">
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => markAllRead.mutate()}
+                      disabled={markAllRead.isPending}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-brand-gold hover:bg-muted"
+                    >
+                      <CheckCheck className="h-3.5 w-3.5" />
+                      Mark read
+                    </button>
+                  )}
+                  {notifications.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => deleteAllNotifications.mutate()}
+                      disabled={deleteAllNotifications.isPending}
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Clear all
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="max-h-72 divide-y overflow-y-auto">
@@ -121,27 +141,45 @@ export function Navbar({ user }: { user: AdminUser }) {
                       .replace(/^\/newsletter-management$/, "/newsletter");
                     const targetHref = normalizedHref || "/notifications";
                     return (
-                      <Link
+                      <div
                         key={item._id}
-                        href={targetHref}
-                        onClick={() => setNotifOpen(false)}
-                        className={`block px-4 py-3 text-xs transition hover:bg-muted/50 ${
+                        className={`flex items-start gap-2 px-4 py-3 text-xs transition hover:bg-muted/50 ${
                           !item.read ? "bg-brand-gold/5" : ""
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="font-medium text-foreground">{item.title}</p>
-                          {!item.read && (
-                            <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-gold" />
-                          )}
-                        </div>
-                        <p className="mt-0.5 line-clamp-2 text-muted-foreground">
-                          {item.description}
-                        </p>
-                        <p className="mt-1 text-[10px] text-muted-foreground">
-                          {formatDate(item.createdAt)}
-                        </p>
-                      </Link>
+                        <Link
+                          href={targetHref}
+                          onClick={() => setNotifOpen(false)}
+                          className="min-w-0 flex-1"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="font-medium text-foreground">{item.title}</p>
+                            {!item.read && (
+                              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-brand-gold" />
+                            )}
+                          </div>
+                          <p className="mt-0.5 line-clamp-2 text-muted-foreground">
+                            {item.description}
+                          </p>
+                          <p className="mt-1 text-[10px] text-muted-foreground">
+                            {formatDate(item.createdAt)}
+                          </p>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            deleteNotification.mutate(item._id);
+                          }}
+                          disabled={deleteNotification.isPending}
+                          aria-label={`Delete ${item.title}`}
+                          title="Delete notification"
+                          className="mt-0.5 shrink-0 rounded p-1 text-muted-foreground transition hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     );
                   })
                 )}

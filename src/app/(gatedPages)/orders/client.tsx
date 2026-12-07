@@ -101,13 +101,13 @@ export default function OrdersClient() {
 
   const handleConfirmCancelRefund = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cancelTarget) return;
+    if (!cancelTarget || cancelReason.trim().length < 3) return;
     await updateStatus.mutateAsync({
       id: cancelTarget._id,
       status: "Cancelled",
       refund: issueRefund,
       paymentStatus: issueRefund ? "refunded" : cancelTarget.paymentStatus,
-      cancelReason: cancelReason.trim() || undefined,
+      cancelReason: cancelReason.trim(),
     });
     setCancelTarget(null);
     setCancelReason("");
@@ -497,13 +497,21 @@ export default function OrdersClient() {
               </label>
 
               <div className="space-y-1.5">
-                <Label htmlFor="cancelReason">Reason (Optional)</Label>
+                <Label htmlFor="cancelReason">
+                  Cancellation Reason <span className="text-destructive">*</span>
+                </Label>
                 <Input
                   id="cancelReason"
+                  required
                   value={cancelReason}
                   onChange={(e) => setCancelReason(e.target.value)}
                   placeholder="e.g. Client requested cancellation / out of stock"
                 />
+                {cancelReason.trim().length > 0 && cancelReason.trim().length < 3 ? (
+                  <p className="text-[11px] text-destructive">
+                    Please enter at least 3 characters for the cancellation reason.
+                  </p>
+                ) : null}
               </div>
 
               <div className="flex items-center justify-end gap-2 border-t pt-3">
@@ -517,7 +525,9 @@ export default function OrdersClient() {
                 <Button
                   type="submit"
                   variant="destructive"
-                  disabled={updateStatus.isPending}
+                  disabled={
+                    updateStatus.isPending || cancelReason.trim().length < 3
+                  }
                 >
                   {updateStatus.isPending
                     ? "Processing..."

@@ -45,5 +45,11 @@ export const notificationRequests = {
       `/notifications/delete-notification/${id}`,
       "Failed to delete notification",
     ),
+
+  deleteAllNotifications: () =>
+    apiClient.delete<ApiResponse>(
+      "/notifications/delete-all-notifications",
+      "Failed to clear notifications",
+    ),
 };
 

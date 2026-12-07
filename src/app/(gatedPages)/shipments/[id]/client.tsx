@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
+  Ban,
   Check,
   Mail,
   MapPin,
@@ -36,11 +37,14 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
   const updateOrder = useUpdateOrderStatus();
   const [status, setStatus] = useState<OrderStatus>("Processing");
   const [trackingNumber, setTrackingNumber] = useState("");
+  const [cancelReason, setCancelReason] = useState("");
+  const [issueRefund, setIssueRefund] = useState(false);
 
   useEffect(() => {
     if (order) {
       setStatus(order.status);
       setTrackingNumber(order.trackingNumber || "");
+      setIssueRefund(order.paymentStatus === "completed");
     }
   }, [order]);
 
@@ -82,42 +86,64 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
                 Real-time stage synced with client order tracking
               </CardDescription>
             </div>
-            <StatusBadge status={order.paymentStatus} />
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <div className="flex items-center gap-1.5">
+                <span className="text-muted-foreground">Order:</span>
+                <StatusBadge status={order.status} />
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-muted-foreground">Payment:</span>
+                <StatusBadge status={order.paymentStatus} />
+              </div>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="pt-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-            {TIMELINE.map((step, idx) => {
-              const reached = activeIdx >= idx;
-              const isCurrent = activeIdx === idx;
-              return (
-                <div
-                  key={step}
-                  className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-xs font-medium transition ${
-                    reached
-                      ? "border-brand-gold/60 bg-brand-black text-brand-ivory shadow-sm"
-                      : "bg-muted/25 text-muted-foreground"
-                  }`}
-                >
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+          {order.status === "Cancelled" ? (
+            <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-xs text-rose-900">
+              <Ban className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <div>
+                <p className="font-semibold">Order Cancelled</p>
+                <p className="mt-0.5 text-rose-700">
+                  Fulfilment has been halted for this order. Stock quantities and
+                  any redeemed gift card credits have been restored.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+              {TIMELINE.map((step, idx) => {
+                const reached = activeIdx >= idx;
+                const isCurrent = activeIdx === idx;
+                return (
+                  <div
+                    key={step}
+                    className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-xs font-medium transition ${
                       reached
-                        ? "bg-brand-gold text-brand-black"
-                        : "border bg-background text-muted-foreground"
+                        ? "border-brand-gold/60 bg-brand-black text-brand-ivory shadow-sm"
+                        : "bg-muted/25 text-muted-foreground"
                     }`}
                   >
-                    {reached ? <Check className="h-3.5 w-3.5" /> : idx + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{step}</p>
-                    {isCurrent ? (
-                      <p className="text-[10px] text-brand-gold">Current stage</p>
-                    ) : null}
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                        reached
+                          ? "bg-brand-gold text-brand-black"
+                          : "border bg-background text-muted-foreground"
+                      }`}
+                    >
+                      {reached ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold">{step}</p>
+                      {isCurrent ? (
+                        <p className="text-[10px] text-brand-gold">Current stage</p>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -157,15 +183,53 @@ export default function ShipmentDetailClient({ id }: { id: string }) {
               />
             </div>
 
+            {status === "Cancelled" && order.status !== "Cancelled" ? (
+              <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50/50 p-3.5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="dispatchCancelReason">
+                    Cancellation Reason <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="dispatchCancelReason"
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    placeholder="e.g. Client requested cancellation"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={issueRefund}
+                    onChange={(e) => setIssueRefund(e.target.checked)}
+                  />
+                  <span>Mark payment as Refunded</span>
+                </label>
+              </div>
+            ) : null}
+
             <Button
               type="button"
               className="w-full"
-              disabled={updateOrder.isPending}
+              disabled={
+                updateOrder.isPending ||
+                (status === "Cancelled" &&
+                  order.status !== "Cancelled" &&
+                  cancelReason.trim().length < 3)
+              }
               onClick={() =>
                 updateOrder.mutate({
                   id: order._id,
                   status,
                   trackingNumber,
+                  ...(status === "Cancelled" && order.status !== "Cancelled"
+                    ? {
+                        cancelReason: cancelReason.trim(),
+                        refund: issueRefund,
+                        paymentStatus: issueRefund
+                          ? "refunded"
+                          : order.paymentStatus,
+                      }
+                    : {}),
                 })
               }
             >

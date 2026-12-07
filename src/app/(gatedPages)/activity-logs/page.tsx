@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Activity, Clock } from "lucide-react";
+import { Activity, Clock, Trash2, X } from "lucide-react";
 import { TablePageSkeleton } from "@/components/Skeletons";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CustomDatePicker } from "@/components/ui/custom-date-picker";
 import {
   EmptyState,
   PageHeader,
@@ -11,12 +13,21 @@ import {
   StatCard,
   StatusBadge,
 } from "@/components/shared";
-import { useActivityLogs } from "@/hooks";
+import {
+  useActivityLogs,
+  useClearActivityLogs,
+  useDeleteActivityLog,
+} from "@/hooks";
 import { formatDateTime } from "@/utils/formatters";
 
 export default function ActivityLogsPage() {
   const { data: logs = [], isLoading } = useActivityLogs();
+  const deleteLog = useDeleteActivityLog();
+  const clearLogs = useClearActivityLogs();
+
   const [search, setSearch] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
 
   const stats = useMemo(() => {
     const distinctActions = new Set(logs.map((l) => l.action)).size;
@@ -30,8 +41,15 @@ export default function ActivityLogsPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return logs;
+    const fromTime = fromDate ? new Date(`${fromDate}T00:00:00`).getTime() : null;
+    const toTime = toDate ? new Date(`${toDate}T23:59:59.999`).getTime() : null;
+
     return logs.filter((log) => {
+      const createdTime = new Date(log.createdAt).getTime();
+      if (fromTime !== null && createdTime < fromTime) return false;
+      if (toTime !== null && createdTime > toTime) return false;
+
+      if (!q) return true;
       const actor =
         typeof log.user === "object" && log.user !== null
           ? `${log.user.firstName} ${log.user.lastName} ${log.user.email}`
@@ -42,7 +60,7 @@ export default function ActivityLogsPage() {
         actor.toLowerCase().includes(q)
       );
     });
-  }, [logs, search]);
+  }, [logs, search, fromDate, toDate]);
 
   if (isLoading) return <TablePageSkeleton />;
 
@@ -55,6 +73,19 @@ export default function ActivityLogsPage() {
           { label: "Editorial & Concierge", href: "/dashboard" },
           { label: "Audit Trail" },
         ]}
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => clearLogs.mutate()}
+            disabled={clearLogs.isPending || logs.length === 0}
+            className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+          >
+            <Trash2 className="mr-1.5 h-4 w-4" />
+            {clearLogs.isPending ? "Clearing..." : "Clear All"}
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -67,11 +98,41 @@ export default function ActivityLogsPage() {
         search={search}
         onSearchChange={setSearch}
         placeholder="Search by action, actor email, or event details..."
-      />
+      >
+        <div className="w-44">
+          <CustomDatePicker
+            value={fromDate}
+            onValueChange={setFromDate}
+            placeholder="From date"
+          />
+        </div>
+        <div className="w-44">
+          <CustomDatePicker
+            value={toDate}
+            onValueChange={setToDate}
+            placeholder="To date"
+          />
+        </div>
+        {fromDate || toDate ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setFromDate("");
+              setToDate("");
+            }}
+            className="gap-1 text-xs"
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear dates
+          </Button>
+        ) : null}
+      </SearchFilterBar>
 
       {filtered.length === 0 ? (
         <EmptyState
-          title="No activity logs found"
+          title="No activity logs match this filter"
           description="System and admin audit logs will appear here."
         />
       ) : (
@@ -84,6 +145,7 @@ export default function ActivityLogsPage() {
                   <th className="px-4 py-3 font-medium">Actor</th>
                   <th className="px-4 py-3 font-medium">Details</th>
                   <th className="px-4 py-3 font-medium">Timestamp</th>
+                  <th className="px-4 py-3 font-medium text-right">Delete</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -116,6 +178,20 @@ export default function ActivityLogsPage() {
                           <Clock className="h-3 w-3 opacity-70" />
                           {formatDateTime(log.createdAt)}
                         </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          disabled={deleteLog.isPending}
+                          onClick={() => deleteLog.mutate(log._id)}
+                          aria-label={`Delete log ${log.action}`}
+                          title="Delete activity log"
+                          className="h-8 w-8 text-muted-foreground hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </td>
                     </tr>
                   );

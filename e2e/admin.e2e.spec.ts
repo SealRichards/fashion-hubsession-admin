@@ -9,7 +9,7 @@ test.describe("Fashion Hubsession Admin E2E", () => {
       page.getByText("Fashion Hubsession", { exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("Email Address")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
   });
 
   test("renders 404 page for unknown routes", async ({ page }) => {

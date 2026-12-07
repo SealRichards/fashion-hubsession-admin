@@ -350,12 +350,56 @@ export const useBroadcastNotification = () => {
   });
 };
 
+export const useDeleteNotification = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => notificationRequests.deleteNotification(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-notifications"] });
+      toast.success("Notification deleted");
+    },
+  });
+};
+
+export const useDeleteAllNotifications = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => notificationRequests.deleteAllNotifications(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-notifications"] });
+      toast.success("All notifications cleared");
+    },
+  });
+};
+
 // Activity Logs
 export const useActivityLogs = () =>
   useQuery({
     queryKey: ["admin-activities"],
     queryFn: async () => (await activityRequests.getAllActivities()).data,
   });
+
+export const useDeleteActivityLog = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => activityRequests.deleteActivity(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-activities"] });
+      toast.success("Activity log deleted");
+    },
+  });
+};
+
+export const useClearActivityLogs = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => activityRequests.clearAllActivities(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-activities"] });
+      toast.success("All activity logs cleared");
+    },
+  });
+};
 
 // Payment Config
 export const usePaymentConfig = () =>

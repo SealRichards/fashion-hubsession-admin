@@ -184,7 +184,10 @@ export default function TransactionsClient() {
                       </span>
                     </td>
                     <td className="px-4 py-3.5 font-semibold">
-                      {formatCurrency(order.amount, order.currency)}
+                      {formatCurrency(
+                        Number(order.amount || 0) + Number(order.giftCardAmount || 0),
+                        order.currency,
+                      )}
                     </td>
                     <td className="px-4 py-3.5">
                       <StatusBadge status={order.paymentStatus} />
